@@ -812,13 +812,13 @@ $("bBoo").addEventListener("click",boo);
 $("hud").addEventListener("beforexrselect",e=>e.preventDefault());   // les boutons ne déclenchent pas la fin de séance
 addEventListener("keydown",e=>{if(!running)return;if(e.key.length===1||e.key.startsWith("Arrow")){keys[e.key.length===1?e.key.toLowerCase():e.key]=true;if(e.key.startsWith("Arrow"))e.preventDefault()}if(e.key==="Escape")endSession("quit");if(e.key===" "){e.preventDefault();endSession("stop")}if(e.key==="h"||e.key==="H")boo()});
 
+let xrS=null,xrP0=null,curRT=null;const xrBase=new THREE.Vector3(),xrRaw=new THREE.Vector3(),xrQ=new THREE.Quaternion();
 function resize(){if(xrS)return;renderer.setSize(innerWidth,innerHeight,false);checkRot();if(running&&vr)markers()}
 addEventListener("resize",resize);resize();
 
 /* ---------- repérage dans la pièce par la caméra (WebXR + ARCore), mains comprises ---------- */
 // Même méthode que « Vallée au crépuscule » v9 : la scène est dessinée en stéréo dans une image cachée,
 // puis posée sur tout l'écran XR ; l'image de la caméra (option camera-access) sert aussi au suivi des mains.
-let xrS=null,xrP0=null,curRT=null;const xrBase=new THREE.Vector3(),xrRaw=new THREE.Vector3(),xrQ=new THREE.Quaternion();
 const quadScene=new THREE.Scene(),qCam=new THREE.PerspectiveCamera();
 const quadMat=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{map:{value:null}},
  vertexShader:"varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}",
