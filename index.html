@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 3 · 12 déc. 2026 · bras et mains en peau</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 4 · 12 déc. 2026 · articulations limitées</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="go">
    <button class="p" id="bVR">Mode casque VR</button>
@@ -534,7 +534,7 @@ const AFR=[["thumb",1],["index",5],["middle",9],["ring",13],["pinky",17]],ACH={u
 AFR.forEach(([f])=>{for(let k=1;k<4;k++)ACH[f+k]=f+(k+1)});
 const APOSE=[...Object.keys(ACH).filter(k=>k!=="upperarm"),"hand"];
 const AT={q:new THREE.Quaternion(),q2:new THREE.Quaternion(),hq:new THREE.Quaternion(),v:new THREE.Vector3(),w:new THREE.Vector3(),u:new THREE.Vector3(),n0:new THREE.Vector3(),nt:new THREE.Vector3(),
- S:new THREE.Vector3(),E:new THREE.Vector3(),pole:new THREE.Vector3(),m:new THREE.Matrix4(),x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0)};
+ S:new THREE.Vector3(),E:new THREE.Vector3(),pole:new THREE.Vector3(),m:new THREE.Matrix4(),x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),Y:new THREE.Vector3(0,1,0),qh:new THREE.Quaternion(),qr:new THREE.Quaternion(),qs:new THREE.Quaternion(),qt:new THREE.Quaternion(),qb:new THREE.Quaternion(),id:new THREE.Quaternion(),hp:new THREE.Vector3()};
 function parseArms(buf){
  const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x46546C67)throw new Error("bras : pas un fichier .glb");
  const jl=dv.getUint32(12,true),J=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bin=20+jl+8;
@@ -574,6 +574,14 @@ function parseArms(buf){
 function handFrame(p0,p5,p9,p17,out){const T=AT;T.y.subVectors(p9,p0).normalize();T.x.subVectors(p5,p17);T.z.crossVectors(T.x,T.y).normalize();T.x.crossVectors(T.y,T.z);
  return out.setFromRotationMatrix(T.m.makeBasis(T.x,T.y,T.z))}
 // oriente un os (repère du bras) pour que sa direction au repos pointe vers dir, sans torsion inutile
+// limites des articulations des doigts, en degrés : [flexion min, flexion max, écartement]
+const DG=Math.PI/180,XAX=new THREE.Vector3(1,0,0),ZAX=new THREE.Vector3(0,0,1),
+ FLIM={f1:[-95,25,22],f2:[-110,5,0],f3:[-85,10,0],t1:[-60,45,40],t2:[-75,20,12],t3:[-90,25,0]};
+const wrapA=x=>Math.atan2(Math.sin(x),Math.cos(x));
+// borne un angle ; s'il sort de la plage, il prend la limite la plus proche (en tenant compte du tour complet)
+function clampA(x,lo,hi){if(x>=lo&&x<=hi)return x;return Math.abs(wrapA(x-lo))<Math.abs(wrapA(x-hi))?lo:hi}
+// réduit une rotation à un angle maximal
+function limitQ(q,max){if(q.w<0)q.set(-q.x,-q.y,-q.z,-q.w);const ang=2*Math.acos(Math.min(1,q.w));if(ang>max)q.slerp(AT.id,1-max/ang);return q}
 function aimQ(out,base,dLoc,dir){AT.v.copy(dLoc).applyQuaternion(base);return out.setFromUnitVectors(AT.v,dir).multiply(base)}
 // MediaPipe suppose une image de selfie (miroir) : avec la caméra arrière, « Left » (case 0) est la main droite
 const slotSide=[1,-1];
@@ -581,7 +589,12 @@ function poseArms(time){
  const on=[0,1].map(h=>time-handT[h]<.3);
  // épaules et direction du coude : elles suivent le cap de la tête, pas son inclinaison
  V.set(0,0,-1).applyQuaternion(head.quaternion);AT.q.setFromAxisAngle(AT.Y,Math.atan2(-V.x,-V.z));AT.hq.copy(head.quaternion).invert().multiply(AT.q);
- for(const sd of[-1,1]){const a=sd<0?ARMS.L:ARMS.R,h=[0,1].find(k=>on[k]&&slotSide[k]===sd);
+ // si l'étiquette se trompe pour une main nettement d'un côté du corps, la position l'emporte
+ AT.qb.copy(AT.hq).invert();
+ const side=[0,1].map(h=>{const x=AT.hp.copy(HP[h][0]).applyQuaternion(AT.qb).x;return Math.abs(x)>.16&&Math.sign(x)!==slotSide[h]?-slotSide[h]:slotSide[h]});
+ if(on[0]&&on[1]&&side[0]===side[1]){side[0]=slotSide[0];side[1]=slotSide[1]}
+ for(const sd of[-1,1]){const a=sd<0?ARMS.L:ARMS.R,h=[0,1].find(k=>on[k]&&side[k]===sd);
+  if(h==null)a.th=null;
   a.rig.visible=h!=null;if(h!=null)poseArm(a,HP[h],sd)}}
 function poseArm(a,P,sd){const T=AT,R=a.R,B=a.B;
  T.S.set(sd*.18,-.25,.08).applyQuaternion(T.hq);T.pole.set(sd*.45,-1,.3).applyQuaternion(T.hq);
@@ -592,19 +605,32 @@ function poseArm(a,P,sd){const T=AT,R=a.R,B=a.B;
  T.u.copy(T.pole).addScaledVector(T.v,-T.pole.dot(T.v)).normalize();
  T.E.copy(T.S).addScaledVector(T.v,al).addScaledVector(T.u,hh);
  aimQ(R.upperarm,a.Rq0.upperarm,a.dLoc.upperarm,T.w.subVectors(T.E,T.S).normalize());
- // paume visée, puis rotation de l'avant-bras répartie entre ses deux os
- handFrame(P[0],P[5],P[9],P[17],T.q2);R.hand.copy(T.q2).multiply(a.FrInv).multiply(a.Rq0.hand);
+ // paume visée (repère des points), avant-bras orienté vers le poignet
+ handFrame(P[0],P[5],P[9],P[17],T.q2);T.qh.copy(T.q2).multiply(a.FrInv).multiply(a.Rq0.hand);
  T.w.subVectors(W,T.E).normalize();
  aimQ(R.forearm,T.q.copy(R.upperarm).multiply(a.q0.forearm),a.dLoc.forearm,T.w);
+ // rotation de l'avant-bras (pronation / supination) : déroulée dans la plage du corps humain
+ // (0 = paume vers le sol, positif = paume qui se tourne vers le haut), sans saut d'un tour à l'autre
  T.n0.copy(a.zr).applyQuaternion(T.q.copy(a.Rq0.forearm).invert()).applyQuaternion(R.forearm);
  T.nt.set(0,0,1).applyQuaternion(T.q2);
  T.n0.addScaledVector(T.w,-T.n0.dot(T.w));T.nt.addScaledVector(T.w,-T.nt.dot(T.w));
- const th=Math.atan2(T.u.crossVectors(T.n0,T.nt).dot(T.w),T.n0.dot(T.nt));
+ const raw=sd*Math.atan2(T.u.crossVectors(T.n0,T.nt).dot(T.w),T.n0.dot(T.nt)),lo=-1.05,hi=Math.PI+.6,prev=a.th==null?.5:a.th;
+ let th=null;for(const c of[raw-2*Math.PI,raw,raw+2*Math.PI])if(c>=lo&&c<=hi&&(th==null||Math.abs(c-prev)<Math.abs(th-prev)))th=c;
+ if(th==null)th=Math.abs(wrapA(raw-hi))<Math.abs(wrapA(raw-lo))?hi:lo;
+ a.th=th;th*=sd;
  R.twist.copy(R.forearm).multiply(a.q0.twist);
  R.forearm.premultiply(T.q.setFromAxisAngle(T.w,th*.4));R.twist.premultiply(T.q.setFromAxisAngle(T.w,th*.85));
- // doigts
- for(const[f,i0]of AFR)for(let k=1;k<4;k++){const nm=f+k;
-  aimQ(R[nm],T.q.copy(R[k===1?"hand":f+(k-1)]).multiply(a.q0[nm]),a.dLoc[nm],T.w.subVectors(P[i0+k],P[i0+k-1]).normalize())}
+ // poignet : flexion limitée à 75°, torsion restante à 30°
+ T.q.copy(R.twist).multiply(a.q0.hand);T.qr.copy(T.q).invert().multiply(T.qh);
+ T.qt.set(0,T.qr.y,0,T.qr.w).normalize();T.qs.copy(T.qr).multiply(T.q2.copy(T.qt).invert());
+ limitQ(T.qs,75*DG);limitQ(T.qt,30*DG);
+ R.hand.copy(T.q).multiply(T.qs).multiply(T.qt);
+ // doigts : charnières (flexion autour de l'axe latéral de l'os, négatif = vers la paume), écartement à la base
+ for(const[f,i0]of AFR)for(let k=1;k<4;k++){const nm=f+k,par=k===1?"hand":f+(k-1),L=FLIM[(f==="thumb"?"t":"f")+k];
+  T.q.copy(R[par]).multiply(a.q0[nm]);
+  T.v.subVectors(P[i0+k],P[i0+k-1]).applyQuaternion(T.q2.copy(T.q).invert());
+  const fl=clampA(Math.atan2(T.v.z,T.v.y),L[0]*DG,L[1]*DG),sp=clampA(Math.atan2(-T.v.x,Math.hypot(T.v.y,T.v.z)),-L[2]*DG,L[2]*DG);
+  R[nm].copy(T.q).multiply(T.q2.setFromAxisAngle(XAX,fl)).multiply(T.qt.setFromAxisAngle(ZAX,sp))}
  // vers les os (rotation locale = parent⁻¹ × rotation dans le repère du bras)
  B.upperarm.position.copy(T.S);B.upperarm.quaternion.copy(R.upperarm);
  for(const k of APOSE){const p=B[k].parent.name.slice(0,-2);B[k].quaternion.copy(T.q.copy(R[p]).invert().multiply(R[k]))}}
