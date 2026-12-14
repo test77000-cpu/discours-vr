@@ -13,3 +13,11 @@ Pour régénérer le modèle après une modification du script (Blender 4.2 ou p
     blender -b -P blender/bras.py -- blender/bras.glb
 
 puis remplacer le contenu de la balise `<script id="armData">` par le fichier encodé en base64.
+
+## Personnages du public
+
+Les 12 types de spectateurs sont générés par `blender/personnages.py` (avec `blender/sdf.py`), qui produit `blender/personnages.glb`. Chaque partie du corps est sculptée comme une union lisse de volumes simples (ellipsoïdes et cônes arrondis) : visage avec arcades, paupières, nez, lèvres et oreilles ; yeux avec iris et pupille ; coiffures, barbes et lunettes ; vêtements avec cols, revers, cravate, poignets, ceinture et semelles. Le maillage est extrait par marching cubes, allégé, puis l'occlusion ambiante est cuite dans les couleurs de sommets. L'alpha des couleurs marque les vêtements dont la teinte varie d'un spectateur à l'autre. Chaque type a deux têtes : une détaillée (`Pxx_headHQ`, environ 6 000 triangles) pour les trois premiers rangs et une plus légère (`Pxx_head`) pour le reste de la salle.
+
+    blender -b -P blender/personnages.py -- blender/personnages.glb
+
+puis remplacer le contenu de la balise `<script id="glbData">` par le fichier encodé en base64. Comptez une dizaine de minutes.
