@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.4 · 23 déc. 2026 · deux plages</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.5 · 23 déc. 2026 · plage : public debout, feuilles de notes</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -257,8 +257,8 @@ add(box,darkM,0,3.9,4.45,7.3,4.1,.1);
 add(new THREE.PlaneGeometry(7,3.94),new THREE.MeshBasicMaterial({map:scr.t}),0,3.9,4.38,1,1,1,0,Math.PI);
 tagRoom();
 /* salle en photo 360° : une grande sphère centrée sur les yeux, la scène, le pupitre, les gradins et le public restent en 3D */
-const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},plage:{url:"photos/plage_mondello.jpg",yaw:1.5708,seats:{outdoor:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0xf1ece2}},
- aube:{url:"photos/plage_soleil_levant.jpg",yaw:-.8,seats:{outdoor:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0x8a6a4a}},
+const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},plage:{url:"photos/plage_mondello.jpg",yaw:1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0xf1ece2}},
+ aube:{url:"photos/plage_soleil_levant.jpg",yaw:-.8,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0x8a6a4a}},
  eso:{url:"photos/conference_public.jpg",yaw:-1.2,people:true},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
 const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
 const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
@@ -274,6 +274,7 @@ function setRoom(){const r=cfg.room||"amphi",photo=r!=="amphi"&&(r!=="own"||!!ow
  // photo avec un vrai public : pas de personnages 3D
  if(real&&parts.length){parts.forEach(m=>scene.remove(m));parts=[];people=[];dynIMs=[]}$("ownBox").classList.toggle("hide",r!=="own");
  // photo dont les sièges sont repérés : seuls le pupitre et le public restent en 3D ; sinon (photo personnelle) on garde l'estrade et les gradins
+ sheetsOn=!!(photoSeats()&&photoSeats().stand);LECTERN.forEach(o=>o.visible=!sheetsOn);
  ROOM3D.forEach(o=>o.visible=!photo);if(photo&&!photoSeats()&&!real){ROOM3D.forEach(o=>o.visible=true);WALLS.forEach(o=>o.visible=false)}scene.fog.near=photo?40:16;scene.fog.far=photo?90:34;
  const key=r==="own"?(ownPano&&ownPano.url):photo?r:null;pano.visible=!!key&&panoKey===key;
  pano.rotation.y=photo&&PANOS[r]?PANOS[r].yaw:0;
@@ -284,6 +285,7 @@ function drawScreen(){const x=scr.x;const g=x.createLinearGradient(0,0,1024,576)
  x.fillStyle="#ff6b4a";x.fillRect(80,190,90,8);x.fillStyle="#f6ecdf";x.font="64px 'DM Serif Display',Georgia,serif";x.textAlign="left";
  wrap(x,cfg.title,860).slice(0,3).forEach((l,i)=>x.fillText(l,80,280+i*76));scr.t.needsUpdate=true}
 // pupitre haut : l'écran de notes est à ~35° sous le regard, incliné face aux yeux
+const lectI0=scene.children.length;
 add(box,woodM,0,1.1,-.62,.7,1.0,.46);
 add(box,woodM,0,1.8,-.865,.7,.4,.04);
 add(box,lam(0x5c3b26),0,1.782,-.644,.8,.53,.04,-.63);
@@ -291,16 +293,24 @@ const lect=texCanvas(1024,680);
 add(new THREE.PlaneGeometry(.72,.48),new THREE.MeshBasicMaterial({map:lect.t}),0,1.8,-.62,1,1,1,-.63);
 add(new THREE.CylinderGeometry(.008,.008,.3,6),darkM,.44,1.98,-.78,1,1,1,.5);
 add(new THREE.SphereGeometry(.025,10,8),lam(0x222222),.44,2.1,-.71);
+const LECTERN=scene.children.slice(lectI0);
+// sur la plage : pas de pupitre, deux feuilles avec le même texte, en bas à gauche et en bas à droite du champ de vision
+const sheet=texCanvas(1024,680),SHEETS=new THREE.Group();head.add(SHEETS);SHEETS.visible=false;
+for(const sx of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.2),new THREE.MeshBasicMaterial({map:sheet.t,fog:false}));
+ m.position.set(sx*.29,-.27,-.58);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),m.position.clone().negate().normalize());m.rotateZ(-sx*.06);SHEETS.add(m)}
+let sheetsOn=false;
 let t0=performance.now(),lastSec=-1;
 function drawLectern(force){const sec=Math.floor((performance.now()-t0)/1000);if(sec===lastSec&&!force)return;lastSec=sec;
- const x=lect.x,lim=cfg.durS;x.fillStyle="#120609";x.fillRect(0,0,1024,680);
+ drawPage(lect,sec,false);drawPage(sheet,sec,true)}
+function drawPage(T,sec,paper){
+ const x=T.x,lim=cfg.durS;x.fillStyle=paper?"#f7f3ea":"#120609";x.fillRect(0,0,1024,680);
  const f=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
- x.fillStyle=sec>=lim?"#ff4a3d":sec>lim-Math.min(30,lim/4)?"#ffb347":"#9ee6a8";x.font="600 120px Inter,sans-serif";x.textAlign="left";x.fillText(f(sec),40,130);
- x.fillStyle="#bba79c";x.font="44px Inter,sans-serif";x.fillText("/ "+f(lim),400,128);
+ x.fillStyle=sec>=lim?"#d8321f":sec>lim-Math.min(30,lim/4)?(paper?"#c77a00":"#ffb347"):(paper?"#1d7a3a":"#9ee6a8");x.font="600 120px Inter,sans-serif";x.textAlign="left";x.fillText(f(sec),40,130);
+ x.fillStyle=paper?"#6b5d55":"#bba79c";x.font="44px Inter,sans-serif";x.fillText("/ "+f(lim),400,128);
  if(recOn){x.fillStyle="#ff4a3d";x.beginPath();x.arc(930,95,16,0,6.3);x.fill();x.fillStyle="#bba79c";x.font="30px Inter,sans-serif";x.textAlign="right";x.fillText("micro",900,106);x.textAlign="left"}
- x.fillStyle="#3a1a20";x.fillRect(40,160,944,4);
- x.fillStyle="#f6ecdf";x.font="54px Inter,sans-serif";wrap(x,cfg.notes,944).slice(0,7).forEach((l,i)=>x.fillText(l,40,238+i*64));
- lect.t.needsUpdate=true}
+ x.fillStyle=paper?"#d9cfc0":"#3a1a20";x.fillRect(40,160,944,4);
+ x.fillStyle=paper?"#1c1714":"#f6ecdf";x.font="54px Inter,sans-serif";wrap(x,cfg.notes,944).slice(0,7).forEach((l,i)=>x.fillText(l,40,238+i*64));
+ T.t.needsUpdate=true}
 drawScreen();
 if(document.fonts)document.fonts.ready.then(()=>{drawScreen();drawLectern(true)});
 
@@ -368,7 +378,7 @@ const RG={Mt:new THREE.Matrix4(),Mbt:new THREE.Matrix4(),A:new THREE.Matrix4(),B
 const ease=x=>x*x*(3-2*x);
 // se lever (cinématique inverse des jambes, pieds fixes), huer le poing levé, lancer une tomate
 function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
- const tgt=boo&&time>p.standAt?1:0;if(p.u!==tgt)p.u=Math.max(0,Math.min(1,p.u+(tgt>p.u?1:-1)*dt*1.25));
+ const tgt=STAND||boo&&time>p.standAt?1:0;if(p.u!==tgt)p.u=Math.max(0,Math.min(1,p.u+(tgt>p.u?1:-1)*dt*1.25));
  const st=ease(p.u),lean=Math.sin(Math.PI*p.u)*.5;
  T.hc.copy(R.H0).lerp(R.HS,st);
  T.Mt.makeTranslation(-R.H0.x,-R.H0.y,-R.H0.z).premultiply(T.A.makeRotationX(lean)).premultiply(T.B.makeTranslation(T.hc.x,T.hc.y,T.hc.z));
@@ -379,7 +389,7 @@ function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
   T.kn.set(T.hp.x+T.v.x*a,T.hp.y+T.v.y*a+py*h,T.hp.z+T.v.z*a+pz*h);
   T.q.setFromUnitVectors(R.t0[s],T.w.subVectors(T.kn,T.hp).normalize());T.A.compose(T.hp,T.q,T.one);rt.thigh[s].setMatrixAt(p.ii,T.B.multiplyMatrices(p.body,T.A));
   T.q.setFromUnitVectors(R.s0[s],T.w.subVectors(A,T.kn).normalize());T.A.compose(T.kn,T.q,T.one);rt.shin[s].setMatrixAt(p.ii,T.B.multiplyMatrices(p.body,T.A))}
- for(let s=0;s<2;s++){const sg=s?1:-1,r=p.arm[s];let ts=0,te=st*1.1,fe=0;
+ for(let s=0;s<2;s++){const sg=s?1:-1,r=p.arm[s];let ts=0,te=STAND&&!boo?.12+.04*Math.sin(time*.6+p.ph+s):st*1.1,fe=0;
   if(p.mode==="phone"&&!boo){te=-.5;fe=-sg*.3}
   if(clap){ts=-.5;te=-.45;fe=-sg*(.15+.15*Math.abs(Math.sin(time*13+p.ph)))}
   if(boo&&p.u>.3){ts=-2.2+.18*Math.sin(time*9+p.ph+s*1.7);te=.3}
@@ -416,7 +426,7 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
    rt.body.setMatrixAt(ii,body);rt.arms.forEach(a=>a.im.setMatrixAt(ii,M.multiplyMatrices(body,M2.makeTranslation(a.pivot.x,a.pivot.y,a.pivot.z))));
    hue[ii]=pick(HUES);
    const pw=v.pivot.clone().applyMatrix4(body),hw=new THREE.Vector3(0,.11,.02).add(v.pivot).applyMatrix4(body),dist=Math.hypot(hw.x,hw.z);
-   people.push({m:rt,vi,ii,body,sc,pw,hw,yaw:Math.atan2(-hw.x,-hw.z),bp:-Math.atan2(EYE-hw.y,dist),dir:new THREE.Vector3(hw.x,hw.y-EYE,hw.z).normalize(),arm:[{x:0,y:0,z:0},{x:0,y:0,z:0}],u:0,standAt:0,thrown:true,release:false,
+   people.push({m:rt,vi,ii,body,sc,pw,hw,yaw:Math.atan2(-hw.x,-hw.z),bp:-Math.atan2(EYE-hw.y,dist),dir:new THREE.Vector3(hw.x,hw.y-EYE,hw.z).normalize(),arm:[{x:0,y:0,z:0},{x:0,y:0,z:0}],u:STAND?1:0,standAt:0,thrown:true,release:false,
     row:s.row,throwT:0,mode:"att",t:rnd(0,4),cy:0,cp:0,ty:0,tp:0,roll:rnd(-.06,.06),ph:rnd(0,6.3),look:0,cough:0})});
   for(const g of[v.body,...v.arms.map(a=>a.geo),...(v.R?v.R.geos:[])])g.setAttribute("aHue",new THREE.InstancedBufferAttribute(hue,1));
  });
@@ -424,9 +434,10 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
 }
 // ombre douce sous chaque chaise posée sur le sable
 const shadowG=new THREE.PlaneGeometry(1,1.1).rotateX(-Math.PI/2),shadowM=(()=>{const T=texCanvas(64,64),g=T.x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,"rgba(0,0,0,.45)");g.addColorStop(1,"rgba(0,0,0,0)");T.x.fillStyle=g;T.x.fillRect(0,0,64,64);T.t.needsUpdate=true;return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,fog:false})})();
+let STAND=false;
 function buildAudience(){
  parts.forEach(p=>{scene.remove(p);if(!p.userData.keep)p.material.dispose()});parts=[];people=[];dynIMs=[];
- const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;
+ const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);
  if(PS&&PS.outdoor){for(let i=0;i<PS.rows;i++){const R=PS.r0+i*PS.p;
    for(const s of[-1,1])for(let k=0;;k++){const a=s*(.31/R+k*.62/R);if(Math.abs(a)>PS.amax)break;seats.push({x:R*Math.sin(a),y:PS.ground,z:-R*Math.cos(a),row:i})}}}
  else if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
@@ -440,6 +451,7 @@ function buildAudience(){
  if(PS&&!PS.outdoor)for(const m of[cush,back]){m.material.colorWrite=false;m.renderOrder=-.5}
  if(PS&&PS.outdoor){chair.setHex(PS.chair);const sh=new THREE.InstancedMesh(shadowG,shadowM,seats.length);sh.renderOrder=-.4;sh.frustumCulled=false;sh.userData.keep=true;
   seats.forEach((s,i)=>sh.setMatrixAt(i,M.makeTranslation(s.x,s.y+.01,s.z)));scene.add(sh);parts.push(sh)}
+ if(STAND)cush.count=back.count=0;            // debout : pas de chaises
  seats.forEach((s,i)=>{const yaw=s.yaw??Math.atan2(-s.x,-s.z);M.compose(V.set(s.x,s.y,s.z),Q.setFromEuler(E.set(0,yaw,0)),Sv.set(1,1,1));
   cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;
@@ -1058,7 +1070,7 @@ function tick(){
  const now=performance.now(),dt=Math.min(.1,(now-last)/1000),time=now/1000;last=now;
  if(running){orientHead();updateMove(dt);trackGaze(dt);drawLectern();maybeCough(dt);updateHands(time);updateTomatoes(dt,time)}
  else head.quaternion.setFromEuler(E.set(-.06,Math.sin(time*.12)*.55,0,"YXZ"));
- updateAudience(dt,time);pano.position.copy(head.position);
+ updateAudience(dt,time);pano.position.copy(head.position);SHEETS.visible=running&&sheetsOn;
  const w=xrS?xrS.W:innerWidth,h=xrS?xrS.H:innerHeight;
  if(running&&vr){const hw=w/2,half=sepPx()*(xrS?w/Math.max(innerWidth,innerHeight):1)/2;
   if(curRT){renderer.setRenderTarget(curRT);curRT.scissorTest=false;renderer.clear()}else renderer.setScissorTest(true);
