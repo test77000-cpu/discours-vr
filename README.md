@@ -21,3 +21,9 @@ Les 12 types de spectateurs sont générés par `blender/personnages.py` (avec `
     blender -b -P blender/personnages.py -- blender/personnages.glb
 
 puis remplacer le contenu de la balise `<script id="glbData">` par le fichier encodé en base64. Comptez une dizaine de minutes.
+
+## Salles en photo 360°
+
+Au départ, le menu « Salle » propose l'amphithéâtre 3D ou une vraie salle en photo 360° : un théâtre (`photos/theatre.jpg`) ou une salle de conférence (`photos/conference.jpg`). Ces photos viennent de [Poly Haven](https://polyhaven.com) (« Theater 01 » et « School Hall », domaine public CC0) et sont réduites à 4096 × 2048. La photo est plaquée sur une grande sphère centrée sur les yeux ; la scène, le pupitre, les gradins et le public animé restent en 3D par-dessus. « Ma photo 360° » permet de charger sa propre photo équirectangulaire (deux fois plus large que haute, prise depuis l'estrade) ; elle reste sur le téléphone.
+
+Pour ajouter une salle : déposer la photo dans `photos/`, puis l'ajouter à `PANOS` dans `index.html` (le réglage `yaw` tourne la photo pour que le public soit face à l'orateur) et au menu `iRoom`.

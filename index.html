@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 5 · 14 déc. 2026 · personnages détaillés</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6 · 23 déc. 2026 · salles en photo 360°</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="go">
    <button class="p" id="bVR">Mode casque VR</button>
@@ -90,6 +90,8 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
   <p class="note hide" id="xrNote">« Casque + déplacements réels » : la caméra arrière repère vos mouvements dans la pièce (ARCore). Marchez, reculez, accroupissez-vous : vous bougez d'autant sur la scène. Laissez la caméra dégagée, éclairez la pièce et dégagez le sol, car le casque vous empêche de voir les obstacles. La même caméra suit aussi vos mains : gardez-les devant vous, bien éclairées.</p>
   <p class="note hide" id="frameNote">Dans cet aperçu, le navigateur bloque le gyroscope et la caméra (pas de mains visibles ; le bouton « Tester les huées » montre la réaction du public). Glissez le doigt (ou la souris) pour regarder autour de vous. Pour le casque, ouvrez la page hébergée en https directement dans le navigateur du téléphone.</p>
   <form id="f" onsubmit="return false">
+   <label class="w">Salle<select id="iRoom"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="own">Ma photo 360°…</option></select><span style="font-size:12px;color:var(--mute)">Photos 360° : Poly Haven (domaine public, CC0)</span></label>
+   <label class="w hide" id="ownBox">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
    <label class="w">Titre affiché sur l'écran derrière vous<input id="iTitle" maxlength="70"></label>
    <label class="w">Notes sur le pupitre<textarea id="iNotes"></textarea></label>
    <label>Durée de l'entraînement (secondes)<input id="iDur" type="number" min="10" max="3600" step="10" inputmode="numeric"><span class="chips" id="durChips"></span></label>
@@ -152,10 +154,10 @@ const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 
 /* ---------- réglages ---------- */
-const DEF={title:"Mon discours",notes:"Bonjour à toutes et à tous.\n• Accroche : une question au public\n• Point 1 – le contexte\n• Point 2 – la proposition\n• Point 3 – les bénéfices\n• Conclusion + merci",durS:120,rec:true,mood:"kind",fill:85,sound:true,sep:62,hands:true,models:true,gazeWalk:true,steps:false};
+const DEF={title:"Mon discours",notes:"Bonjour à toutes et à tous.\n• Accroche : une question au public\n• Point 1 – le contexte\n• Point 2 – la proposition\n• Point 3 – les bénéfices\n• Conclusion + merci",durS:120,rec:true,mood:"kind",fill:85,sound:true,sep:62,hands:true,models:true,gazeWalk:true,steps:false,room:"amphi"};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("vrSpeech.v1")||"{}"))}catch(e){}
-$("iTitle").value=cfg.title;$("iNotes").value=cfg.notes;$("iDur").value=cfg.durS;$("iRec").checked=cfg.rec;$("iMood").value=cfg.mood;$("iFill").value=cfg.fill;$("iSound").checked=cfg.sound;$("iSep").value=cfg.sep;$("iHands").checked=cfg.hands;$("iGazeWalk").checked=cfg.gazeWalk;$("iSteps").checked=cfg.steps;$("iModels").value=cfg.models?"1":"0";
+$("iTitle").value=cfg.title;$("iNotes").value=cfg.notes;$("iDur").value=cfg.durS;$("iRec").checked=cfg.rec;$("iMood").value=cfg.mood;$("iFill").value=cfg.fill;$("iSound").checked=cfg.sound;$("iSep").value=cfg.sep;$("iHands").checked=cfg.hands;$("iGazeWalk").checked=cfg.gazeWalk;$("iSteps").checked=cfg.steps;$("iModels").value=cfg.models?"1":"0";if(cfg.room==="own")cfg.room="amphi";$("iRoom").value=cfg.room;
 $("oFill").textContent=cfg.fill+" %";
 const DURS=[[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"],[600,"10 min"]];
 function showDur(){$("durChips").innerHTML=DURS.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(cfg.durS===v)+'">'+v+' s · '+l+'</button>').join("")}
@@ -163,10 +165,10 @@ $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if
 function showSep(){$("oSepF").textContent=cfg.sep;$("oSep").textContent="Écart "+cfg.sep+" mm"}
 showSep();showDur();
 function readCfg(){
- const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1"};
+ const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
  const rebuild=n.fill!==cfg.fill||n.models!==cfg.models;cfg=n;$("oFill").textContent=cfg.fill+" %";showSep();showDur();
  try{localStorage.setItem("vrSpeech.v1",JSON.stringify(cfg))}catch(e){}
- drawScreen();drawLectern(true);if(rebuild)buildAudience();setMurmur();
+ drawScreen();drawLectern(true);if(rebuild)buildAudience();setMurmur();setRoom();
 }
 $("f").addEventListener("input",readCfg);
 let inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
@@ -197,8 +199,9 @@ function texCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.hei
 function wrap(x,txt,maxW){const out=[];for(const para of txt.split("\n")){let line="";for(const w of para.split(" ")){const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out}
 
 /* ---------- salle ---------- */
+const ROOM3D=[];let roomI0=scene.children.length;const tagRoom=()=>{ROOM3D.push(...scene.children.slice(roomI0));roomI0=scene.children.length};
 const wallM=lam(0x5a1620),woodM=lam(0x7a5236),darkM=lam(0x241015);
-add(new THREE.PlaneGeometry(26,28),lam(0x3b1a1c),0,0,-6,1,1,1,-Math.PI/2);
+add(new THREE.PlaneGeometry(26,28),lam(0x3b1a1c),0,0,-6,1,1,1,-Math.PI/2);roomI0=scene.children.length;
 add(new THREE.PlaneGeometry(28,9),wallM,-11,4.5,-6,1,1,1,0,Math.PI/2);
 add(new THREE.PlaneGeometry(28,9),wallM,11,4.5,-6,1,1,1,0,-Math.PI/2);
 add(new THREE.PlaneGeometry(22,9),wallM,0,4.5,-19.5);
@@ -219,6 +222,7 @@ add(new THREE.PlaneGeometry(22,28),lam(0x1c0a0e),0,8.6,-6,1,1,1,Math.PI/2);
  const exM=new THREE.MeshBasicMaterial({map:ex.t});
  for(const s of[-1,1]){add(box,darkM,s*8.5,6.1,-19.45,1.6,2.6,.1);add(new THREE.PlaneGeometry(.9,.34),exM,s*8.5,7.75,-19.38)}
 }
+tagRoom();
 /* gradins */
 const ROWS=12,ROW0=5,GAP=1.05,RISE=.28;
 function sector(r1,r2,a0,a1){const s=new THREE.Shape(),n=56;
@@ -226,8 +230,11 @@ function sector(r1,r2,a0,a1){const s=new THREE.Shape(),n=56;
  for(let i=n;i>=0;i--){const a=a0+(a1-a0)*i/n;s.lineTo(r2*Math.sin(a),r2*Math.cos(a))}return s}
 {const stepM=lam(0x4a2023),edgeM=lam(0x8a5a3a);
  for(let i=1;i<ROWS;i++){const R=ROW0+i*GAP;
-  const g=new THREE.ExtrudeGeometry(sector(R-.6,26,-1.45,1.45),{depth:RISE,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);
+  const RE=ROW0+ROWS*GAP-.3,g=new THREE.ExtrudeGeometry(sector(R-.6,RE,-1.45,1.45),{depth:RISE,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);
   const m=new THREE.Mesh(g,stepM);m.position.y=(i-1)*RISE;scene.add(m);
+  // au-delà du dernier rang, la marche rejoint les murs (masquée en mode photo)
+  const g2=new THREE.ExtrudeGeometry(sector(RE,26,-1.45,1.45),{depth:RISE,bevelEnabled:false,curveSegments:1});g2.rotateX(-Math.PI/2);
+  const m2=new THREE.Mesh(g2,stepM);m2.position.y=(i-1)*RISE;scene.add(m2);ROOM3D.push(m2);
   const e=new THREE.ExtrudeGeometry(sector(R-.62,R-.56,-1.45,1.45),{depth:.03,bevelEnabled:false});e.rotateX(-Math.PI/2);
   const em=new THREE.Mesh(e,edgeM);em.position.y=i*RISE;scene.add(em)}
 }
@@ -235,6 +242,7 @@ function sector(r1,r2,a0,a1){const s=new THREE.Shape(),n=56;
 add(box,woodM,0,.3,1,22,.6,7);
 add(box,lam(0x2a0d12),0,.3,-2.52,22,.6,.04);
 {const lg=new THREE.SphereGeometry(.05,8,6),lm=new THREE.MeshBasicMaterial({color:0xffc890});for(let i=-10;i<=10;i++)add(lg,lm,i,.62,-2.45)}
+roomI0=scene.children.length;
 {const g=new THREE.PlaneGeometry(4.5,8,48,1),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*7)*.14);g.computeVertexNormals();
  const cm=new THREE.MeshLambertMaterial({color:0x8e1326,side:THREE.DoubleSide});
  for(const s of[-1,1])add(g,cm,s*8.6,4.6,4.2,1,1,1,0,Math.PI);
@@ -242,6 +250,24 @@ add(box,lam(0x2a0d12),0,.3,-2.52,22,.6,.04);
 const scr=texCanvas(1024,576);
 add(box,darkM,0,3.9,4.45,7.3,4.1,.1);
 add(new THREE.PlaneGeometry(7,3.94),new THREE.MeshBasicMaterial({map:scr.t}),0,3.9,4.38,1,1,1,0,Math.PI);
+tagRoom();
+/* salle en photo 360° : une grande sphère centrée sur les yeux, la scène, le pupitre, les gradins et le public restent en 3D */
+const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2},conference:{url:"photos/conference.jpg",yaw:0}};
+const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
+const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
+let panoKey=null,ownPano=null;
+function panoTex(src,cb){const img=new Image();img.onload=()=>{let el=img;const mx=Math.min(renderer.capabilities.maxTextureSize,4096);
+  if(img.width>mx){const c=document.createElement("canvas");c.width=mx;c.height=mx/2;c.getContext("2d").drawImage(img,0,0,c.width,c.height);el=c}
+  const t=new THREE.Texture(el);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;cb(t)};
+ img.onerror=()=>{hint("Photo 360° introuvable : retour à l'amphithéâtre 3D",5000);$("iRoom").value="amphi";readCfg()};img.src=src}
+function setRoom(){const r=cfg.room||"amphi",photo=r!=="amphi"&&(r!=="own"||!!ownPano);$("ownBox").classList.toggle("hide",r!=="own");
+ ROOM3D.forEach(o=>o.visible=!photo);scene.fog.near=photo?40:16;scene.fog.far=photo?90:34;
+ const key=r==="own"?(ownPano&&ownPano.url):photo?r:null;pano.visible=!!key&&panoKey===key;
+ pano.rotation.y=photo&&PANOS[r]?PANOS[r].yaw:0;
+ if(!key||key===panoKey)return;
+ panoTex(r==="own"?ownPano.url:PANOS[r].url,t=>{if(panoMat.map)panoMat.map.dispose();panoMat.map=t;panoMat.needsUpdate=true;panoKey=key;pano.visible=(cfg.room==="own"?ownPano&&ownPano.url:cfg.room)===key})}
+setRoom();
+$("iPano").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(ownPano)URL.revokeObjectURL(ownPano.url);ownPano={url:URL.createObjectURL(f)};setRoom()});
 function drawScreen(){const x=scr.x;const g=x.createLinearGradient(0,0,1024,576);g.addColorStop(0,"#2a0a10");g.addColorStop(1,"#5a1620");x.fillStyle=g;x.fillRect(0,0,1024,576);
  x.fillStyle="#ff6b4a";x.fillRect(80,190,90,8);x.fillStyle="#f6ecdf";x.font="64px 'DM Serif Display',Georgia,serif";x.textAlign="left";
  wrap(x,cfg.title,860).slice(0,3).forEach((l,i)=>x.fillText(l,80,280+i*76));scr.t.needsUpdate=true}
@@ -1008,7 +1034,7 @@ function tick(){
  const now=performance.now(),dt=Math.min(.1,(now-last)/1000),time=now/1000;last=now;
  if(running){orientHead();updateMove(dt);trackGaze(dt);drawLectern();maybeCough(dt);updateHands(time);updateTomatoes(dt,time)}
  else head.quaternion.setFromEuler(E.set(-.06,Math.sin(time*.12)*.55,0,"YXZ"));
- updateAudience(dt,time);
+ updateAudience(dt,time);pano.position.copy(head.position);
  const w=xrS?xrS.W:innerWidth,h=xrS?xrS.H:innerHeight;
  if(running&&vr){const hw=w/2,half=sepPx()*(xrS?w/Math.max(innerWidth,innerHeight):1)/2;
   if(curRT){renderer.setRenderTarget(curRT);curRT.scissorTest=false;renderer.clear()}else renderer.setScissorTest(true);
