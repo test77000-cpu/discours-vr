@@ -80,8 +80,15 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6 · 23 déc. 2026 · salles en photo 360°</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.1 · 23 déc. 2026 · choix de la salle en haut</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
+  <div class="room" style="margin:0 0 14px">
+   <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
+   <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
+   <div style="font-size:12px;color:var(--mute);margin-top:4px">Photos 360° : Poly Haven (domaine public, CC0)</div>
+   <label class="hide" id="ownBox" style="display:block;margin-top:8px">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
+  </div>
+  <p style="font-size:17px;font-weight:600;margin:0 0 6px">2. Lancez</p>
   <div class="go">
    <button class="p" id="bVR">Mode casque VR</button>
    <button class="p hide" id="bXR">Casque + déplacements réels</button>
@@ -90,8 +97,6 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
   <p class="note hide" id="xrNote">« Casque + déplacements réels » : la caméra arrière repère vos mouvements dans la pièce (ARCore). Marchez, reculez, accroupissez-vous : vous bougez d'autant sur la scène. Laissez la caméra dégagée, éclairez la pièce et dégagez le sol, car le casque vous empêche de voir les obstacles. La même caméra suit aussi vos mains : gardez-les devant vous, bien éclairées.</p>
   <p class="note hide" id="frameNote">Dans cet aperçu, le navigateur bloque le gyroscope et la caméra (pas de mains visibles ; le bouton « Tester les huées » montre la réaction du public). Glissez le doigt (ou la souris) pour regarder autour de vous. Pour le casque, ouvrez la page hébergée en https directement dans le navigateur du téléphone.</p>
   <form id="f" onsubmit="return false">
-   <label class="w">Salle<select id="iRoom"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="own">Ma photo 360°…</option></select><span style="font-size:12px;color:var(--mute)">Photos 360° : Poly Haven (domaine public, CC0)</span></label>
-   <label class="w hide" id="ownBox">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
    <label class="w">Titre affiché sur l'écran derrière vous<input id="iTitle" maxlength="70"></label>
    <label class="w">Notes sur le pupitre<textarea id="iNotes"></textarea></label>
    <label>Durée de l'entraînement (secondes)<input id="iDur" type="number" min="10" max="3600" step="10" inputmode="numeric"><span class="chips" id="durChips"></span></label>
@@ -170,7 +175,7 @@ function readCfg(){
  try{localStorage.setItem("vrSpeech.v1",JSON.stringify(cfg))}catch(e){}
  drawScreen();drawLectern(true);if(rebuild)buildAudience();setMurmur();setRoom();
 }
-$("f").addEventListener("input",readCfg);
+$("f").addEventListener("input",readCfg);$("iRoom").addEventListener("change",readCfg);
 let inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
 if(inFrame)$("frameNote").classList.remove("hide");
 
