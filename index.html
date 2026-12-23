@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.1 · 23 déc. 2026 · choix de la salle en haut</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.2 · 23 déc. 2026 · public assis sur les vrais sièges des photos</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -204,9 +204,9 @@ function texCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.hei
 function wrap(x,txt,maxW){const out=[];for(const para of txt.split("\n")){let line="";for(const w of para.split(" ")){const t=line?line+" "+w:w;if(x.measureText(t).width>maxW&&line){out.push(line);line=w}else line=t}out.push(line)}return out}
 
 /* ---------- salle ---------- */
-const ROOM3D=[];let roomI0=scene.children.length;const tagRoom=()=>{ROOM3D.push(...scene.children.slice(roomI0));roomI0=scene.children.length};
+const ROOM3D=[],WALLS=[];let roomI0=scene.children.length;const tagRoom=()=>{ROOM3D.push(...scene.children.slice(roomI0));roomI0=scene.children.length};
 const wallM=lam(0x5a1620),woodM=lam(0x7a5236),darkM=lam(0x241015);
-add(new THREE.PlaneGeometry(26,28),lam(0x3b1a1c),0,0,-6,1,1,1,-Math.PI/2);roomI0=scene.children.length;
+add(new THREE.PlaneGeometry(26,28),lam(0x3b1a1c),0,0,-6,1,1,1,-Math.PI/2);
 add(new THREE.PlaneGeometry(28,9),wallM,-11,4.5,-6,1,1,1,0,Math.PI/2);
 add(new THREE.PlaneGeometry(28,9),wallM,11,4.5,-6,1,1,1,0,-Math.PI/2);
 add(new THREE.PlaneGeometry(22,9),wallM,0,4.5,-19.5);
@@ -227,7 +227,7 @@ add(new THREE.PlaneGeometry(22,28),lam(0x1c0a0e),0,8.6,-6,1,1,1,Math.PI/2);
  const exM=new THREE.MeshBasicMaterial({map:ex.t});
  for(const s of[-1,1]){add(box,darkM,s*8.5,6.1,-19.45,1.6,2.6,.1);add(new THREE.PlaneGeometry(.9,.34),exM,s*8.5,7.75,-19.38)}
 }
-tagRoom();
+tagRoom();WALLS.push(...ROOM3D);
 /* gradins */
 const ROWS=12,ROW0=5,GAP=1.05,RISE=.28;
 function sector(r1,r2,a0,a1){const s=new THREE.Shape(),n=56;
@@ -236,18 +236,18 @@ function sector(r1,r2,a0,a1){const s=new THREE.Shape(),n=56;
 {const stepM=lam(0x4a2023),edgeM=lam(0x8a5a3a);
  for(let i=1;i<ROWS;i++){const R=ROW0+i*GAP;
   const RE=ROW0+ROWS*GAP-.3,g=new THREE.ExtrudeGeometry(sector(R-.6,RE,-1.45,1.45),{depth:RISE,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);
-  const m=new THREE.Mesh(g,stepM);m.position.y=(i-1)*RISE;scene.add(m);
+  const m=new THREE.Mesh(g,stepM);m.position.y=(i-1)*RISE;scene.add(m);ROOM3D.push(m);
   // au-delà du dernier rang, la marche rejoint les murs (masquée en mode photo)
   const g2=new THREE.ExtrudeGeometry(sector(RE,26,-1.45,1.45),{depth:RISE,bevelEnabled:false,curveSegments:1});g2.rotateX(-Math.PI/2);
-  const m2=new THREE.Mesh(g2,stepM);m2.position.y=(i-1)*RISE;scene.add(m2);ROOM3D.push(m2);
+  const m2=new THREE.Mesh(g2,stepM);m2.position.y=(i-1)*RISE;scene.add(m2);ROOM3D.push(m2);WALLS.push(m2);
   const e=new THREE.ExtrudeGeometry(sector(R-.62,R-.56,-1.45,1.45),{depth:.03,bevelEnabled:false});e.rotateX(-Math.PI/2);
-  const em=new THREE.Mesh(e,edgeM);em.position.y=i*RISE;scene.add(em)}
+  const em=new THREE.Mesh(e,edgeM);em.position.y=i*RISE;scene.add(em);ROOM3D.push(em)}
 }
 /* scène, rideaux, écran, pupitre */
+roomI0=scene.children.length;
 add(box,woodM,0,.3,1,22,.6,7);
 add(box,lam(0x2a0d12),0,.3,-2.52,22,.6,.04);
 {const lg=new THREE.SphereGeometry(.05,8,6),lm=new THREE.MeshBasicMaterial({color:0xffc890});for(let i=-10;i<=10;i++)add(lg,lm,i,.62,-2.45)}
-roomI0=scene.children.length;
 {const g=new THREE.PlaneGeometry(4.5,8,48,1),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,Math.sin(p.getX(i)*7)*.14);g.computeVertexNormals();
  const cm=new THREE.MeshLambertMaterial({color:0x8e1326,side:THREE.DoubleSide});
  for(const s of[-1,1])add(g,cm,s*8.6,4.6,4.2,1,1,1,0,Math.PI);
@@ -257,7 +257,7 @@ add(box,darkM,0,3.9,4.45,7.3,4.1,.1);
 add(new THREE.PlaneGeometry(7,3.94),new THREE.MeshBasicMaterial({map:scr.t}),0,3.9,4.38,1,1,1,0,Math.PI);
 tagRoom();
 /* salle en photo 360° : une grande sphère centrée sur les yeux, la scène, le pupitre, les gradins et le public restent en 3D */
-const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2},conference:{url:"photos/conference.jpg",yaw:0}};
+const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
 const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
 const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
 let panoKey=null,ownPano=null;
@@ -265,13 +265,16 @@ function panoTex(src,cb){const img=new Image();img.onload=()=>{let el=img;const 
   if(img.width>mx){const c=document.createElement("canvas");c.width=mx;c.height=mx/2;c.getContext("2d").drawImage(img,0,0,c.width,c.height);el=c}
   const t=new THREE.Texture(el);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.needsUpdate=true;cb(t)};
  img.onerror=()=>{hint("Photo 360° introuvable : retour à l'amphithéâtre 3D",5000);$("iRoom").value="amphi";readCfg()};img.src=src}
-function setRoom(){const r=cfg.room||"amphi",photo=r!=="amphi"&&(r!=="own"||!!ownPano);$("ownBox").classList.toggle("hide",r!=="own");
- ROOM3D.forEach(o=>o.visible=!photo);scene.fog.near=photo?40:16;scene.fog.far=photo?90:34;
+let seatKey="amphi";
+function photoSeats(){const r=cfg.room||"amphi";return r!=="amphi"&&PANOS[r]&&PANOS[r].seats?PANOS[r].seats:null}
+function setRoom(){const r=cfg.room||"amphi",photo=r!=="amphi"&&(r!=="own"||!!ownPano);
+ const sk=photoSeats()?r:"amphi";if(sk!==seatKey){seatKey=sk;buildAudience();people.forEach(nextMode)}$("ownBox").classList.toggle("hide",r!=="own");
+ // photo dont les sièges sont repérés : seuls le pupitre et le public restent en 3D ; sinon (photo personnelle) on garde l'estrade et les gradins
+ ROOM3D.forEach(o=>o.visible=!photo);if(photo&&!photoSeats()){ROOM3D.forEach(o=>o.visible=true);WALLS.forEach(o=>o.visible=false)}scene.fog.near=photo?40:16;scene.fog.far=photo?90:34;
  const key=r==="own"?(ownPano&&ownPano.url):photo?r:null;pano.visible=!!key&&panoKey===key;
  pano.rotation.y=photo&&PANOS[r]?PANOS[r].yaw:0;
  if(!key||key===panoKey)return;
  panoTex(r==="own"?ownPano.url:PANOS[r].url,t=>{if(panoMat.map)panoMat.map.dispose();panoMat.map=t;panoMat.needsUpdate=true;panoKey=key;pano.visible=(cfg.room==="own"?ownPano&&ownPano.url:cfg.room)===key})}
-setRoom();
 $("iPano").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;if(ownPano)URL.revokeObjectURL(ownPano.url);ownPano={url:URL.createObjectURL(f)};setRoom()});
 function drawScreen(){const x=scr.x;const g=x.createLinearGradient(0,0,1024,576);g.addColorStop(0,"#2a0a10");g.addColorStop(1,"#5a1620");x.fillStyle=g;x.fillRect(0,0,1024,576);
  x.fillStyle="#ff6b4a";x.fillRect(80,190,90,8);x.fillStyle="#f6ecdf";x.font="64px 'DM Serif Display',Georgia,serif";x.textAlign="left";
@@ -306,7 +309,7 @@ let parts=[],people=[];
 const V=new THREE.Vector3(),Q=new THREE.Quaternion(),E=new THREE.Euler(),Sv=new THREE.Vector3(),M=new THREE.Matrix4(),M2=new THREE.Matrix4();
 const L=(x,y,z,sx,sy,sz,rx=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,0,0)),new THREE.Vector3(sx,sy,sz));
 const LOC={cush:L(0,.44,.02,.52,.1,.5),back:L(0,.78,-.25,.52,.62,.08,-.12),thigh:L(0,.55,.2,.38,.15,.46),shin:L(0,.27,.42,.34,.5,.13),
- hair:L(0,.012,-.008,1.08,1.06,1.1),hairB:L(0,-.06,-.045,1.05,1.35,.85)};
+ hair:L(0,.012,-.008,1.08,1.06,1.1),backP:L(0,.5,-.25,.63,.9,.12,-.1),hairB:L(0,-.06,-.045,1.05,1.35,.85)};
 function inst(geo,n,dyn){const m=new THREE.InstancedMesh(geo,white(),Math.max(1,n));m.count=n;if(dyn)m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;scene.add(m);parts.push(m);return m}
 let IM={};
 /* ---------- personnages Blender (GLB) ---------- */
@@ -405,7 +408,7 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
   const rt={body:instM(v.body,clothMat,n),head:instM(v.head,headMat,n),arms:v.R?[]:v.arms.map(a=>({im:instM(a.geo,clothMat,n),pivot:a.pivot,side:a.side}))};
   dynIMs.push(rt.head,...rt.arms.map(a=>a.im));
   if(v.R){rt.R=v.R;for(const k of["up","arm","thigh","shin"])rt[k]=v.R.g[k].map(g=>instM(g,clothMat,n));dynIMs.push(rt.body,...rt.up,...rt.arm,...rt.thigh,...rt.shin)}
-  list.forEach((s,ii)=>{const yaw=Math.atan2(-s.x,-s.z),sc=rnd(.94,1.06),body=new THREE.Matrix4().compose(new THREE.Vector3(s.x,s.y,s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),new THREE.Vector3(sc,sc,sc));
+  list.forEach((s,ii)=>{const yaw=s.yaw??Math.atan2(-s.x,-s.z),sc=rnd(.94,1.06),body=new THREE.Matrix4().compose(new THREE.Vector3(s.x,s.y,s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),new THREE.Vector3(sc,sc,sc));
    rt.body.setMatrixAt(ii,body);rt.arms.forEach(a=>a.im.setMatrixAt(ii,M.multiplyMatrices(body,M2.makeTranslation(a.pivot.x,a.pivot.y,a.pivot.z))));
    hue[ii]=pick(HUES);
    const pw=v.pivot.clone().applyMatrix4(body),hw=new THREE.Vector3(0,.11,.02).add(v.pivot).applyMatrix4(body),dist=Math.hypot(hw.x,hw.z);
@@ -417,13 +420,18 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
 }
 function buildAudience(){
  parts.forEach(p=>{scene.remove(p);if(!p.userData.keep)p.material.dispose()});parts=[];people=[];dynIMs=[];
- const seats=[];
- for(let i=0;i<ROWS;i++){const R=ROW0+i*GAP,y=i*RISE,aMax=Math.min(1.2,Math.acos(Math.min(1,3.4/R)));
+ const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;
+ if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
+ else if(PS){for(let n=0;n<PS.rows;n++){const top=PS.top+n*PS.rake,z=-(PS.d1+n*PS.p)+.25;
+   for(let k=-30;k<=30;k++){const x=PS.x0+k*PS.w;if(Math.abs(x)>PS.xmax)continue;seats.push({x,y:top-.95,z,row:n-PS.first,yaw:0,empty:n<PS.first})}}}
+ else for(let i=0;i<ROWS;i++){const R=ROW0+i*GAP,y=i*RISE,aMax=Math.min(1.2,Math.acos(Math.min(1,3.4/R)));
   for(const s of[-1,1])for(let k=0;;k++){const a=s*(.62/R+(k+.5)*.62/R);if(Math.abs(a)>aMax||Math.abs(R*Math.sin(a))>10.2)break;seats.push({x:R*Math.sin(a),y,z:-R*Math.cos(a),row:i})}}
- const occ=seats.filter(()=>Math.random()*100<cfg.fill),n=occ.length;
+ const occ=seats.filter(s=>!s.empty&&Math.random()*100<cfg.fill),n=occ.length;
  const chair=new THREE.Color(0x7a1422),cush=inst(box,seats.length),back=inst(box,seats.length);
- seats.forEach((s,i)=>{const yaw=Math.atan2(-s.x,-s.z);M.compose(V.set(s.x,s.y,s.z),Q.setFromEuler(E.set(0,yaw,0)),Sv.set(1,1,1));
-  cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
+ // en mode photo, les fauteuils 3D sont invisibles mais cachent les jambes des spectateurs du rang suivant, comme les vrais dossiers de la photo
+ if(PS)for(const m of[cush,back]){m.material.colorWrite=false;m.renderOrder=-.5}
+ seats.forEach((s,i)=>{const yaw=s.yaw??Math.atan2(-s.x,-s.z);M.compose(V.set(s.x,s.y,s.z),Q.setFromEuler(E.set(0,yaw,0)),Sv.set(1,1,1));
+  cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;
  if(MODELS&&cfg.models){buildModels(occ);return}
  IM={thigh:inst(box,n),shin:inst(box,n),torso:inst(box,n),arm:inst(box,n*2),
@@ -431,7 +439,7 @@ function buildAudience(){
  dynIMs=[IM.head,IM.hair,IM.hairB,IM.eye,IM.hand];
  const c=new THREE.Color();
  occ.forEach((s,i)=>{
-  const yaw=Math.atan2(-s.x,-s.z),sc=rnd(.92,1.08),w=rnd(.9,1.18),body=new THREE.Matrix4().compose(new THREE.Vector3(s.x,s.y,s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),new THREE.Vector3(sc,sc,sc));
+  const yaw=s.yaw??Math.atan2(-s.x,-s.z),sc=rnd(.92,1.08),w=rnd(.9,1.18),body=new THREE.Matrix4().compose(new THREE.Vector3(s.x,s.y,s.z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,yaw,0)),new THREE.Vector3(sc,sc,sc));
   const shirt=pick(SHIRT),pants=pick(PANTS),skin=pick(SKIN),hairC=pick(HAIR),style=Math.random();
   const put=(im,k,loc,col)=>{im.setMatrixAt(k,M2.multiplyMatrices(body,loc));im.setColorAt(k,c.setHex(col))};
   put(IM.thigh,i,LOC.thigh,pants);put(IM.shin,i,LOC.shin,pants);put(IM.torso,i,L(0,.8,-.1,.42*w,.58,.26,-.06),shirt);
@@ -455,6 +463,7 @@ function setMode(p,m){p.mode=m;
  else if(m==="phone"){p.ty=rnd(-.1,.1);p.tp=.7;p.t=rnd(4,10)}
  else{p.ty=rnd(-.6,.6);p.tp=rnd(-.35,-.1);p.t=rnd(2,4)}}
 people.forEach(nextMode);
+setRoom();
 
 let clapUntil=0,booUntil=0,wasBoo=false;
 const fwd=new THREE.Vector3(),EYEL=[L(-.04,.018,.098,1,1,1),L(.04,.018,.098,1,1,1)];
@@ -804,7 +813,7 @@ const ret=new THREE.Group(),retFill=new THREE.Mesh(new THREE.CircleGeometry(.2,3
 ret.add(new THREE.Mesh(new THREE.RingGeometry(.22,.26,40),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,depthWrite:false})),retFill);
 ret.rotation.x=-Math.PI/2;ret.visible=false;scene.add(ret);
 let walkTo=null,dwell=null,dwellT=0,stepQ=0;const keys={},mv=new THREE.Vector3(),hit=new THREE.Vector3();
-function clampPos(v){v.x=Math.max(-STG.x,Math.min(STG.x,v.x));v.z=Math.max(STG.z0,Math.min(STG.z1,v.z));
+function clampPos(v){const ph=cfg.room&&cfg.room!=="amphi"&&pano.visible,X=ph?.3:STG.x,Z0=ph?-.3:STG.z0,Z1=ph?.3:STG.z1;v.x=Math.max(-X,Math.min(X,v.x));v.z=Math.max(Z0,Math.min(Z1,v.z));
  if(Math.abs(v.x)<LEC.x&&v.z>LEC.z0&&v.z<LEC.z1){const c=[[LEC.x-Math.abs(v.x),"x"],[v.z-LEC.z0,"z0"],[LEC.z1-v.z,"z1"]].sort((a,b)=>a[0]-b[0])[0][1];
   if(c==="x")v.x=Math.sign(v.x||1)*LEC.x;else v.z=c==="z0"?LEC.z0:LEC.z1}return v}
 function rayBox(o,d,tMax){let t0=0,t1=tMax;for(const k of["x","y","z"]){const inv=1/(d[k]||1e-9);let a=(LBOX[0][k]-o[k])*inv,b=(LBOX[1][k]-o[k])*inv;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}return true}
