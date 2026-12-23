@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.5 · 23 déc. 2026 · plage : public debout, feuilles de notes</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.6 · 23 déc. 2026 · plage : public sur 180°</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -257,8 +257,8 @@ add(box,darkM,0,3.9,4.45,7.3,4.1,.1);
 add(new THREE.PlaneGeometry(7,3.94),new THREE.MeshBasicMaterial({map:scr.t}),0,3.9,4.38,1,1,1,0,Math.PI);
 tagRoom();
 /* salle en photo 360° : une grande sphère centrée sur les yeux, la scène, le pupitre, les gradins et le public restent en 3D */
-const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},plage:{url:"photos/plage_mondello.jpg",yaw:1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0xf1ece2}},
- aube:{url:"photos/plage_soleil_levant.jpg",yaw:-.8,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0x8a6a4a}},
+const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},plage:{url:"photos/plage_mondello.jpg",yaw:1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:8,amax:1.52,chair:0xf1ece2}},
+ aube:{url:"photos/plage_soleil_levant.jpg",yaw:-.8,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:8,amax:1.52,chair:0x8a6a4a}},
  eso:{url:"photos/conference_public.jpg",yaw:-1.2,people:true},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
 const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
 const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
