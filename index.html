@@ -80,11 +80,11 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.3 · 23 déc. 2026 · conférence avec un vrai public</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.4 · 23 déc. 2026 · deux plages</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
-   <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="eso">Conférence avec un vrai public (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
+   <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="plage">Plage ensoleillée (photo 360°)</option><option value="aube">Plage au lever du soleil (photo 360°)</option><option value="eso">Conférence avec un vrai public (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
    <div style="font-size:12px;color:var(--mute);margin-top:4px">Photos 360° : Poly Haven (domaine public, CC0) ; « Conférence avec un vrai public » : <a href="https://www.eso.org/public/images/hq-auditorium-pan-ext/" target="_blank" rel="noopener" style="color:inherit">ESO</a> (CC BY 4.0), photo réduite</div>
    <label class="hide" id="ownBox" style="display:block;margin-top:8px">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
   </div>
@@ -257,7 +257,9 @@ add(box,darkM,0,3.9,4.45,7.3,4.1,.1);
 add(new THREE.PlaneGeometry(7,3.94),new THREE.MeshBasicMaterial({map:scr.t}),0,3.9,4.38,1,1,1,0,Math.PI);
 tagRoom();
 /* salle en photo 360° : une grande sphère centrée sur les yeux, la scène, le pupitre, les gradins et le public restent en 3D */
-const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},eso:{url:"photos/conference_public.jpg",yaw:-1.2,people:true},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
+const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1.008,top:1.578,rake:0.047,x0:-0.034,w:0.616,rows:15,first:2,xmax:8.18}},plage:{url:"photos/plage_mondello.jpg",yaw:1.5708,seats:{outdoor:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0xf1ece2}},
+ aube:{url:"photos/plage_soleil_levant.jpg",yaw:-.8,seats:{outdoor:1,ground:.55,r0:3.4,p:1.05,rows:9,amax:.8,chair:0x8a6a4a}},
+ eso:{url:"photos/conference_public.jpg",yaw:-1.2,people:true},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
 const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
 const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
 let panoKey=null,ownPano=null;
@@ -420,10 +422,14 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
  });
  parts.forEach(m=>m.instanceMatrix.needsUpdate=true);
 }
+// ombre douce sous chaque chaise posée sur le sable
+const shadowG=new THREE.PlaneGeometry(1,1.1).rotateX(-Math.PI/2),shadowM=(()=>{const T=texCanvas(64,64),g=T.x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,"rgba(0,0,0,.45)");g.addColorStop(1,"rgba(0,0,0,0)");T.x.fillStyle=g;T.x.fillRect(0,0,64,64);T.t.needsUpdate=true;return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,fog:false})})();
 function buildAudience(){
  parts.forEach(p=>{scene.remove(p);if(!p.userData.keep)p.material.dispose()});parts=[];people=[];dynIMs=[];
  const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;
- if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
+ if(PS&&PS.outdoor){for(let i=0;i<PS.rows;i++){const R=PS.r0+i*PS.p;
+   for(const s of[-1,1])for(let k=0;;k++){const a=s*(.31/R+k*.62/R);if(Math.abs(a)>PS.amax)break;seats.push({x:R*Math.sin(a),y:PS.ground,z:-R*Math.cos(a),row:i})}}}
+ else if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
  else if(PS){for(let n=0;n<PS.rows;n++){const top=PS.top+n*PS.rake,z=-(PS.d1+n*PS.p)+.25;
    for(let k=-30;k<=30;k++){const x=PS.x0+k*PS.w;if(Math.abs(x)>PS.xmax)continue;seats.push({x,y:top-.95,z,row:n-PS.first,yaw:0,empty:n<PS.first})}}}
  else for(let i=0;i<ROWS;i++){const R=ROW0+i*GAP,y=i*RISE,aMax=Math.min(1.2,Math.acos(Math.min(1,3.4/R)));
@@ -431,7 +437,9 @@ function buildAudience(){
  const occ=seats.filter(s=>!s.empty&&Math.random()*100<cfg.fill),n=occ.length;
  const chair=new THREE.Color(0x7a1422),cush=inst(box,seats.length),back=inst(box,seats.length);
  // en mode photo, les fauteuils 3D sont invisibles mais cachent les jambes des spectateurs du rang suivant, comme les vrais dossiers de la photo
- if(PS)for(const m of[cush,back]){m.material.colorWrite=false;m.renderOrder=-.5}
+ if(PS&&!PS.outdoor)for(const m of[cush,back]){m.material.colorWrite=false;m.renderOrder=-.5}
+ if(PS&&PS.outdoor){chair.setHex(PS.chair);const sh=new THREE.InstancedMesh(shadowG,shadowM,seats.length);sh.renderOrder=-.4;sh.frustumCulled=false;sh.userData.keep=true;
+  seats.forEach((s,i)=>sh.setMatrixAt(i,M.makeTranslation(s.x,s.y+.01,s.z)));scene.add(sh);parts.push(sh)}
  seats.forEach((s,i)=>{const yaw=s.yaw??Math.atan2(-s.x,-s.z);M.compose(V.set(s.x,s.y,s.z),Q.setFromEuler(E.set(0,yaw,0)),Sv.set(1,1,1));
   cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;
