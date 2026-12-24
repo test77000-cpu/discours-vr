@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 8.0 · 24 déc. 2026 · humains réalistes au choix</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 8.1 · 25 déc. 2026 · humains réalistes retouchés</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -377,7 +377,9 @@ function parseGLB(buf){
   const cand=[];for(let i=0;i<hp.count;i++){const d=Math.hypot(Math.abs(hp.getX(i))-.05,hp.getY(i)-.1,hp.getZ(i)-.1);if(d<.025)cand.push([d,i])}
   cand.sort((x,y)=>x[0]-y[0]);const mid=cand.slice(0,9).map(c=>c[1]).sort((x,y)=>(hc.getX(x)+hc.getY(x))-(hc.getX(y)+hc.getY(y)));bi=mid.length?mid[mid.length>>1]:0;
   const sk=[hc.getX(bi),hc.getY(bi),hc.getZ(bi)];
-  for(const g of[v.body,...v.arms.map(a=>a.geo),...(v.R?v.R.geos:[])]){if(g.userData.cloth){g.setAttribute("aCloth",new THREE.BufferAttribute(g.userData.cloth,1));continue}const c=g.attributes.color,m2=new Float32Array(c.count);
+  const gl=[v.body,...v.arms.map(a=>a.geo),...(v.R?v.R.geos:[])],hasA=gl.some(g=>g.userData.cloth);
+  for(const g of gl){if(g.userData.cloth){g.setAttribute("aCloth",new THREE.BufferAttribute(g.userData.cloth,1));continue}const c=g.attributes.color,m2=new Float32Array(c.count);
+   if(hasA){g.setAttribute("aCloth",new THREE.BufferAttribute(m2,1));continue} // alpha fourni : une pièce sans vêtement est toute en peau
    for(let i=0;i<c.count;i++)m2[i]=Math.abs(c.getX(i)-sk[0])+Math.abs(c.getY(i)-sk[1])+Math.abs(c.getZ(i)-sk[2])>.12?1:0;g.setAttribute("aCloth",new THREE.BufferAttribute(m2,1))}
   v.hq=hq;v.sex="mfmmffmmfmfm"[+m[1].slice(1)]||"";out.push(v)}}
  if(!out.length)throw new Error("aucun personnage Pxx_body / Pxx_head dans le fichier");
@@ -446,7 +448,7 @@ let MODELS_PIV=[];
 const MODELS_S=MODELS;let MODELS_H=null,hLoading=null;
 const CHAR_NOTE="Humains réalistes : corps MakeHuman / MPFB (CC0), habillés et coiffés par notre générateur Blender.";
 function loadHumans(){if(MODELS_H)return Promise.resolve(MODELS_H);
- if(!hLoading)hLoading=fetch("humains.glb?v=8.0").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>MODELS_H=parseGLB(b)).catch(e=>{hLoading=null;throw e});
+ if(!hLoading)hLoading=fetch("humains.glb?v=8.1").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>MODELS_H=parseGLB(b)).catch(e=>{hLoading=null;throw e});
  return hLoading}
 let customGlb=false;
 async function applyChars(){if(customGlb)return;const want=cfg.chars!=="actuels",st=$("charSt");

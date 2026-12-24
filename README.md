@@ -30,7 +30,8 @@ Ils sont produits par `blender/humains.py` à partir du corps humain de MakeHuma
 
 - morphologie par les cibles « macro » (sexe, âge, musculature, corpulence, taille, origine) ;
 - vêtements dessinés sur le corps : zones couvertes gonflées le long de la normale (manches, cols en V, veste, ceinture, chaussures), tissu lissé sur le buste ;
-- pose assise par les poids du squelette, puis découpe en pièces rigides (corps, tête et cou, bras, avant-bras et main, cuisse, jambe et pied) autour des articulations, avec des rotules aux hanches, genoux, épaules et coudes pour que rien ne s'ouvre quand ils se lèvent ;
+- pose assise par les poids du squelette, puis découpe en pièces rigides (corps, tête et cou, bras, avant-bras et main, cuisse, jambe et pied) autour des articulations. À la hanche, le bassin garde sa forme debout et la cuisse tourne d'un bloc : debout, la jonction est parfaite ; assis, l'ouverture est derrière, contre le siège. Rotules aux genoux, épaules et coudes, et bouchon de cou dans la tête pour que le col ne s'ouvre pas quand elle tourne ;
+- drapé : le haut tombe de la poitrine au lieu de l'épouser ; encolure posée sur une ligne nette ; les bords ouverts des pièces sont gardés à l'allègement pour qu'elles restent jointives ;
 - cheveux (calotte et volumes : chignon, queue, afro, carré, cheveux longs), yeux, sourcils, lèvres et barbes ; occlusion ambiante cuite dans les couleurs.
 
 Ils gardent les noms de pièces des personnages actuels, donc tout fonctionne de la même façon : se lever, lever la main, treillis, fusils et casques. Environ 6 600 triangles par personne (tête fine de 6 500 triangles pour les trois premiers rangs).

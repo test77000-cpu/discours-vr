@@ -27,6 +27,7 @@ DATA = POS[0]
 OUT = POS[1] if len(POS) > 1 else "humains.glb"
 ONLY = next(([int(x) for x in a[7:].split(",")] for a in ARGS if a.startswith("--only=")), None)
 BAKE = "--no-ao" not in ARGS
+GARDE = "--no-garde" not in ARGS
 
 
 def hexc(h):
@@ -177,7 +178,9 @@ for b, lst in W.items():
         SW[i, k] += w
 SW[SW.sum(1) == 0, 0] = 1
 SW /= SW.sum(1, keepdims=True)
-LABEL = SW.argmax(1)
+LABEL0 = SW.argmax(1)
+LABEL = LABEL0.copy()
+
 
 
 def rot_align(a, b):
@@ -236,14 +239,30 @@ def seated(v):
         T["up" + s], T["arm" + s] = Tu, Ta
         J["hip" + s], J["knee" + s], J["ankle" + s] = hip, knee2, apply(Ts, ank)
         J["shoulder" + s], J["elbow" + s], J["wrist" + s] = sh, el2, apply(Ta, wr)
-    J["neck"] = joint(v, "neck")
+    # pivot de la tête à la base du cou (au niveau du col) : le cou ne sort pas du col quand la tête bouge
+    nk = joint(v, "neck")
+    shy = (joint(v, "l-shoulder")[1] + joint(v, "r-shoulder")[1]) / 2
+    J["neck"] = nk - np.array([0, .3 * (nk[1] - shy), 0])
     return T, J
+
+
+# Hanche : pas de mélange de poids entre le bassin et la cuisse. La cuisse tourne d'un bloc ; le bassin
+# garde sa forme debout. Debout (cuisse ramenée à la verticale par la page) la jonction est parfaite ;
+# assis, la cuisse rentre dans le ventre et l'ouverture se fait derrière, contre le siège.
+SWH = SW.copy()
+for _s in "LR":
+    _t = SEGS.index("thigh" + _s)
+    _ib = LABEL0 == 0
+    _it = LABEL0 == _t
+    SWH[_ib, _t] = 0
+    SWH[_it, 0] = 0
+SWH /= SWH.sum(1, keepdims=True)
 
 
 def skin(v, T):
     out = np.zeros_like(v)
     for k, s in enumerate(SEGS):
-        w = SW[:, k]
+        w = SWH[:, k]
         m = w > 0
         out[m] += w[m, None] * apply(T[s], v[m])
     return out
@@ -353,7 +372,7 @@ def dress(P, v):
         collar = necky - .15 - .5 * np.clip(1 - np.abs(x) / .75, 0, 1) * front
     else:
         collar = necky - .12 - .3 * front * np.clip(1 - np.abs(x) / 1.1, 0, 1)
-    torso = ~isarm & ~isup & ~isshin & (y > waist) & (y < collar)
+    torso = ~isarm & ~isup & ~isshin & (y > waist) & (y < collar) & (lab != "head")   # le cou (tête) reste en peau
     collar_taper = smoothstep(0, .3, collar - y)
     arms = (isup | isarm) & (along < sleeve)
     top = torso | arms
@@ -398,17 +417,45 @@ def dress(P, v):
         off2 = off.copy()
         for i in range(13380):
             nb = NEIGH[i]
-            if len(nb) and (cl[i] or cl[nb].any()):
+            if len(nb) and (cl[i] or cl[nb].any()) and lab[i] != "head":
                 off2[i] = .5 * off[i] + .5 * off[nb].mean()
         off = off2
     # un sommet de peau soulevé par le bord du vêtement prend la couleur du vêtement (col ajusté)
     for i in range(13380):
-        if not cl[i] and off[i] > .015 and cl[NEIGH[i]].any():
+        if not cl[i] and off[i] > .015 and cl[NEIGH[i]].any() and lab[i] != "head":
             nb = NEIGH[i][cl[NEIGH[i]]]
             col[i] = col[nb].mean(0)
             alpha[i] = 0
     tors = np.where(torso & (alpha == 0))[0]
     base = smooth(v, tors, 120, .5, taubin=True)
+    # drapé : le tissu tombe de la poitrine au lieu d'épouser le creux dessous et le sillon entre les seins
+    nb0 = vnormals(base, BODY_T)
+    frontc = np.zeros(NV, bool)
+    frontc[tors] = True
+    frontc &= (nb0[:, 2] > .15) & (y < necky - .5)
+    fi = np.where(frontc)[0]
+    for rnd in range(2):
+        for _ in range(140):
+            zs = (AVG @ base)[:, 2]
+            base[frontc, 2] = np.maximum(base[frontc, 2], zs[frontc])
+        base = smooth(base, fi, 50 if rnd == 0 else 30, .5)   # arrondit la pointe (le drapé fait un cône)
+    # sommet de la poitrine aplati en douceur (min « doux » avec un plafond 1,5 cm sous la pointe)
+    for sx in (-1, 1):
+        side = fi[np.sign(base[fi, 0]) == sx]
+        if len(side):
+            cap = base[side, 2].max() - (.18 if P["sex"] == "f" else .1)
+            zz = base[side, 2]
+            k = .05
+            base[side, 2] = cap - k * np.logaddexp(0, (cap - zz) / k)
+    base = smooth(base, fi, 12, .5)
+    # col net : les sommets du bord sont posés sur la ligne d'encolure (plus de dents de scie)
+    tm = torso & top
+    for i in np.where(tm & (np.abs(y - collar) < .3))[0]:
+        if (~top[NEIGH[i]]).any():
+            base[i, 1] = collar[i] - .005
+            for j in NEIGH[i]:
+                if not top[j] and abs(y[j] - collar[j]) < .3 and lab[j] in ("body", "head"):
+                    base[j, 1] = max(base[j, 1], collar[j] + .03) if y[j] > collar[j] - .05 else base[j, 1]
     n = vnormals(base, BODY_T)
     return base, off, col, alpha, n, top | legs
 
@@ -511,7 +558,9 @@ def hair_extra(P, v):
 
 # ---------------------------------------------------------------- assemblage d'un personnage (numpy, mètres, repère glTF)
 def person(P):
+    global LABEL
     v = shoes(morph(P))
+    LABEL = LABEL0
     base, off, col, alpha, n, cloth = dress(P, v)
     vd = base + n * off[:, None]
     T, J = seated(v)
@@ -562,7 +611,8 @@ def split(H):
         ks = {k}
         # recouvrement d'une rangée de faces aux articulations : pas de fente quand une pièce tourne
         for kk in set(labs):
-            if kk != k and min(SW[i, kk] for i in f) > .06:
+            thr = .06
+            if kk != k and min(SW[i, kk] for i in f) > thr:
                 ks.add(kk)
         for kk in ks:
             parts.setdefault(SEGS[kk], []).append(f)
@@ -594,6 +644,25 @@ def make_object(name, verts, faces, cols, alphas, pivot):
     bpy.context.collection.objects.link(ob)
     for p in me.polygons:
         p.use_smooth = True
+    # bords ouverts de la pièce (cou, emmanchures, hanches) : gardés tels quels à l'allègement, pour que
+    # deux pièces voisines restent jointives (sinon chacune grignote son bord et une fente apparaît)
+    from collections import Counter
+    ec = Counter()
+    for f in me.polygons:
+        vs_ = list(f.vertices)
+        for a_ in range(len(vs_)):
+            ec[tuple(sorted((vs_[a_], vs_[(a_ + 1) % len(vs_)])))] += 1
+    edge = np.zeros(len(used), bool)
+    for (a_, b_), n_ in ec.items():
+        if n_ == 1:
+            edge[a_] = edge[b_] = True
+    vg = ob.vertex_groups.new(name="garde")
+    keep = np.where(edge)[0].tolist()
+    rest = np.where(~edge)[0].tolist()
+    if keep:
+        vg.add(keep, 0.0, "REPLACE")
+    if rest:
+        vg.add(rest, 1.0, "REPLACE")
     return ob
 
 
@@ -607,6 +676,9 @@ def decimate(ob, tris):
     bpy.context.view_layer.objects.active = ob
     m = ob.modifiers.new("allege", "DECIMATE")
     m.ratio = tris / n
+    if GARDE and "garde" in ob.vertex_groups:
+        m.vertex_group = "garde"
+        m.vertex_group_factor = 1.0
     bpy.ops.object.modifier_apply(modifier="allege")
 
 
@@ -665,6 +737,9 @@ def bake_ao(obs):
         me.color_attributes["Col"].data.foreach_get("color", col)
         o = np.minimum(1, ao[0::4] * 1.08)
         k = (.45 + .55 * o ** 1.2) if ob.name.endswith(("head", "headHQ")) else (.55 + .45 * o ** 1.3)
+        if ob.name.endswith("body"):                    # bassin : pas d'ombre « assise » quand ils sont debout
+            zl = np.array([vv.co.z for vv in me.vertices])
+            k = np.where(zl < .8, np.maximum(k, .9), k)
         for c in range(3):
             col[c::4] *= k
         me.color_attributes["Col"].data.foreach_set("color", col)
@@ -711,16 +786,27 @@ def joint_balls(P, H, parts):
     short = P["top"] == "tshirt"
     add = []
     for s_ in "LR":
-        add.append(("body", J["hip" + s_], slice_radius(H, "thigh" + s_, J["hip" + s_], J["knee" + s_], .03, .09) * .93, bc, 0))
+        add.append(("body", J["hip" + s_], slice_radius(H, "thigh" + s_, J["hip" + s_], J["knee" + s_], .03, .09) * .8, bc, 0))
         add.append(("thigh" + s_, J["knee" + s_], slice_radius(H, "shin" + s_, J["knee" + s_], J["ankle" + s_], .0, .05) * .98, bc, 0))
-        add.append(("body", J["shoulder" + s_], slice_radius(H, "up" + s_, J["shoulder" + s_], J["elbow" + s_], .04, .1) * 1.0, tc, 0))
+        add.append(("body", J["shoulder" + s_], slice_radius(H, "up" + s_, J["shoulder" + s_], J["elbow" + s_], .04, .1) * .82, tc, 0))
         add.append(("up" + s_, J["elbow" + s_], slice_radius(H, "arm" + s_, J["elbow" + s_], J["wrist" + s_], .0, .05) * .97,
                     sk if short else tc, 1 if short else 0))
+    # bouchon de cou : un ellipsoïde dans la tête, centré sur son pivot, qui bouche le col quand la tête tourne
+    pv = J["neck"]
+    ix = np.where((LABEL == 1) & (np.arange(NV) < 13380) & (np.abs(H["v"][:, 1] - pv[1]) < .012))[0]
+    if len(ix) > 5:
+        d = H["v"][ix][:, [0, 2]] - pv[[0, 2]]
+        rx_, rz_ = np.percentile(np.abs(d[:, 0]), 90) * .96, np.percentile(np.abs(d[:, 1]), 90) * .96
+        add.append(("head", pv, np.array([rx_, .045, rz_]), sk * .8, 1))
     for part, c, r, col, al in add:
-        vs, fs = sphere(c, r)
+        rr = np.asarray(r, float) * np.ones(3)
+        if part == "body" and col is bc:                 # hanche : aplatie sur les côtés, pas de renflement
+            rr = np.array([.7 * r, .95 * r, .95 * r])
+            c = c + np.array([np.sign(c[0]) * .2 * r, 0, 0])
+        vs, fs = sphere(c, rr)
         n0 = len(H["v"])
         H["v"] = np.concatenate([H["v"], vs])
-        H["n"] = np.concatenate([H["n"], (vs - c) / r])
+        H["n"] = np.concatenate([H["n"], (vs - c) / np.linalg.norm(vs - c, axis=1, keepdims=True)])
         H["col"] = np.concatenate([H["col"], np.tile(col, (len(vs), 1))])
         H["alpha"] = np.concatenate([H["alpha"], np.full(len(vs), float(al))])
         parts[part] += [[n0 + i for i in f] for f in fs]
