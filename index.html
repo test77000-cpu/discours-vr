@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.4 · 24 déc. 2026 · intervention d'un participant</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.5 · 24 déc. 2026 · intervention : son fiable sur téléphone + bulle</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -948,20 +948,33 @@ function trackGaze(dt){if(!sess||sess.done)return;
  if(elapsed()>=sess.dur)endSession("time")}
 // intervention d'un participant : vraie voix (enregistrements dans audio/), spatialisée à la position de la personne
 const VOICE={},voiceBuf=k=>VOICE[k]||(VOICE[k]=fetch("audio/"+k+".mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).catch(e=>{console.warn("voix",k,e);return null}));
-function intervene(){if(!people.length||!ac)return;const q=STAND,kind=q?"question":"desaccord";
+// lecture par un élément <audio> débloqué au clic de départ : fiable sur téléphone (même en mode silencieux sur iPhone)
+const VOICE_EL={};
+function unlockVoices(){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+ for(const k of["question","desaccord"])for(const x of["_homme","_femme"]){if(VOICE_EL[k+x])continue;const a=new Audio("audio/"+k+x+".mp3");a.preload="auto";VOICE_EL[k+x]=a;
+  a.muted=true;const pr=a.play();if(pr&&pr.then)pr.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else a.muted=false}}
+// bulle de texte au-dessus de la personne qui parle
+const bubble=(()=>{const T=texCanvas(512,128),m=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,depthTest:false,fog:false,transparent:true}));m.renderOrder=10;m.visible=false;scene.add(m);m.userData.T=T;return m})();
+function showBubble(p,txt){const T=bubble.userData.T,x=T.x;x.clearRect(0,0,512,128);x.fillStyle="rgba(255,255,255,.95)";x.beginPath();if(x.roundRect)x.roundRect(6,6,500,96,28);else x.rect(6,6,500,96);x.fill();
+ x.beginPath();x.moveTo(236,100);x.lineTo(256,124);x.lineTo(276,100);x.fill();x.fillStyle="#1c1714";x.font="600 44px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,256,55);T.t.needsUpdate=true;
+ const d=Math.max(1.5,p.hw.distanceTo(head.position));bubble.scale.set(.44*d,.11*d,1);bubble.position.copy(p.hw).add(new THREE.Vector3(0,.35+.05*d,0));bubble.visible=true;setTimeout(()=>bubble.visible=false,3500)}
+// secours : son spatialisé par Web Audio si l'élément <audio> refuse de jouer
+function playSpatial(key,p){if(!ac)return;if(ac.state==="suspended")ac.resume().catch(()=>{});voiceBuf(key).then(buf=>{if(buf&&running)playSpatialAt(buf,p)})}
+function intervene(){if(!people.length)return;const q=STAND,kind=q?"question":"desaccord";
  const near=people.slice().sort((a,b)=>a.hw.distanceToSquared(head.position)-b.hw.distanceToSquared(head.position)).slice(0,Math.min(5,people.length));
  const p=pick(near);setMode(p,"att");p.t=12;
  if(q)p.handUp=true;else p.rise=true;
  const sex=p.sex||(Math.random()<.5?"m":"f"),key=kind+(sex==="f"?"_femme":"_homme");
- setTimeout(()=>voiceBuf(key).then(buf=>{if(!buf||!running)return;
+ setTimeout(()=>{if(!running)return;showBubble(p,q?"J'ai une question.":"Je ne suis pas d'accord !");if(sess&&!sess.done)sess.interv=kind;
+  const a=VOICE_EL[key];if(a){a.muted=false;a.volume=1;a.currentTime=0;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>playSpatial(key,p))}else playSpatial(key,p)},q?700:1500);
+ setTimeout(()=>{p.handUp=false},q?4500:0);setTimeout(()=>{p.rise=false},q?0:7000)}
+function playSpatialAt(buf,p){
   const L=ac.listener,h=head.position,f=new THREE.Vector3(0,0,-1).applyQuaternion(head.quaternion);
   if(L.positionX){L.positionX.value=h.x;L.positionY.value=h.y;L.positionZ.value=h.z;L.forwardX.value=f.x;L.forwardY.value=f.y;L.forwardZ.value=f.z;L.upX.value=0;L.upY.value=1;L.upZ.value=0}
   else{L.setPosition(h.x,h.y,h.z);L.setOrientation(f.x,f.y,f.z,0,1,0)}
   const src=ac.createBufferSource(),pan=ac.createPanner(),g=ac.createGain();pan.panningModel="HRTF";pan.distanceModel="inverse";pan.refDistance=3;pan.rolloffFactor=.6;
   if(pan.positionX){pan.positionX.value=p.hw.x;pan.positionY.value=p.hw.y;pan.positionZ.value=p.hw.z}else pan.setPosition(p.hw.x,p.hw.y,p.hw.z);
-  g.gain.value=1.6;src.buffer=buf;src.connect(g).connect(pan).connect(ac.destination);src.start();
-  if(sess&&!sess.done)sess.interv=kind}),q?700:1500);
- setTimeout(()=>{p.handUp=false},q?4500:0);setTimeout(()=>{p.rise=false},q?0:7000)}
+  g.gain.value=1.6;src.buffer=buf;src.connect(g).connect(pan).connect(ac.destination);src.start()}
 function beginSession(){ sess={ivDone:!cfg.interv,t0:performance.now(),dur:cfg.durS,gaze:{left:0,center:0,right:0,notes:0,floor:0},segs:[],done:false,contacts:0,seen:new Set(),dist:0,moveT:0,stage:{left:0,center:0,right:0},lectT:0,boos:0};pend=null;$("report").classList.add("hide");startRec()}
 function endSession(why){if(!sess||sess.done)return;sess.done=true;sess.end=elapsed();sess.why=why;stopRec();if(why!=="quit")applause();drawLectern(true);
  setTimeout(()=>{stop();renderReport();$("report").classList.remove("hide");$("menu").scrollTop=0},why==="quit"?0:2600)}
@@ -1044,7 +1057,7 @@ $("bDl").addEventListener("click",()=>{if(!sess)return;const a=document.createEl
 function hint(txt,ms){const h=$("hint");h.textContent=txt;h.classList.remove("hide");clearTimeout(hint.t);hint.t=setTimeout(()=>h.classList.add("hide"),ms)}
 async function start(isVR,xs){
  readCfg();recFail=false;head.position.set(0,EYE,0);walkTo=null;dwell=null;stepQ=0;beginSession();
- if(cfg.steps&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}initAudio();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});if(ac&&cfg.interv)for(const k of["question","desaccord"])for(const x of["_homme","_femme"])voiceBuf(k+x);
+ if(cfg.steps&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}initAudio();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});if(cfg.interv)unlockVoices();
  if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
  vr=isVR;running=true;keepAwake();decals.forEach(d=>d.visible=false);
  if(xs)await setupXR(xs);else startHands();t0=sess.t0;drawLectern(true);needCenter=true;dragYaw=0;dragPitch=-.08;

@@ -50,4 +50,4 @@ La case « Intervention d'un participant à 30 s » du menu déclenche, 30 secon
 - public assis : la personne se lève et dit « Je ne suis pas d'accord », puis se rassoit ;
 - public debout (plein air ou « Nombre debout devant soi ») : la personne lève la main et dit « J'ai une question » (sans lever la main si elle tient un fusil).
 
-Les voix sont de vrais enregistrements (`audio/*.mp3`), voix d'homme ou de femme selon le personnage, joués en son spatialisé depuis la position de la personne. Ils ont été produits avec la synthèse vocale neuronale Piper : voix « siwis » (femme, jeu de données SIWIS, université d'Édimbourg, CC BY 4.0) et « gilles » (homme, CC0).
+Les voix sont de vrais enregistrements (`audio/*.mp3`), voix d'homme ou de femme selon le personnage, joués par un élément `<audio>` débloqué au clic de départ (fiable sur téléphone, même iPhone en mode silencieux), avec repli sur un son spatialisé Web Audio. Une bulle affiche aussi la phrase au-dessus de la personne pendant 3,5 s. Ils ont été produits avec la synthèse vocale neuronale Piper : voix « siwis » (femme, jeu de données SIWIS, université d'Édimbourg, CC BY 4.0) et « gilles » (homme, CC0).
