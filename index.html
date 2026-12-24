@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.7 · 24 déc. 2026 · ville, lotissement, forêt</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 6.8 · 24 déc. 2026 · nombre de participants</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -101,6 +101,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <label class="w">Notes sur le pupitre<textarea id="iNotes"></textarea></label>
    <label>Durée de l'entraînement (secondes)<input id="iDur" type="number" min="10" max="3600" step="10" inputmode="numeric"><span class="chips" id="durChips"></span></label>
    <label>Attitude du public<select id="iMood"><option value="kind">Bienveillant</option><option value="neutral">Neutre</option><option value="tough">Distrait</option></select></label>
+   <label>Nombre de participants<input id="iCount" type="number" min="1" max="400" step="1" inputmode="numeric" placeholder="vide = selon le remplissage"><span style="font-size:12px;opacity:.75">Moins de 8 : debout à 3 m de vous, espacés de 25°</span></label>
    <label>Salle remplie à <span id="oFill"></span><input id="iFill" type="range" min="15" max="100" step="5"></label>
    <label class="ck"><input id="iSound" type="checkbox"> Ambiance sonore (murmures, toux, applaudissements)</label>
    <label>Personnages<select id="iModels"><option value="1">Réalistes (Blender)</option><option value="0">Simples (plus fluide)</option></select></label>
@@ -159,10 +160,10 @@ const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 
 /* ---------- réglages ---------- */
-const DEF={title:"Mon discours",notes:"Bonjour à toutes et à tous.\n• Accroche : une question au public\n• Point 1 – le contexte\n• Point 2 – la proposition\n• Point 3 – les bénéfices\n• Conclusion + merci",durS:120,rec:true,mood:"kind",fill:85,sound:true,sep:62,hands:true,models:true,gazeWalk:true,steps:false,room:"amphi"};
+const DEF={title:"Mon discours",notes:"Bonjour à toutes et à tous.\n• Accroche : une question au public\n• Point 1 – le contexte\n• Point 2 – la proposition\n• Point 3 – les bénéfices\n• Conclusion + merci",durS:120,rec:true,mood:"kind",fill:85,count:0,sound:true,sep:62,hands:true,models:true,gazeWalk:true,steps:false,room:"amphi"};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("vrSpeech.v1")||"{}"))}catch(e){}
-$("iTitle").value=cfg.title;$("iNotes").value=cfg.notes;$("iDur").value=cfg.durS;$("iRec").checked=cfg.rec;$("iMood").value=cfg.mood;$("iFill").value=cfg.fill;$("iSound").checked=cfg.sound;$("iSep").value=cfg.sep;$("iHands").checked=cfg.hands;$("iGazeWalk").checked=cfg.gazeWalk;$("iSteps").checked=cfg.steps;$("iModels").value=cfg.models?"1":"0";if(cfg.room==="own")cfg.room="amphi";$("iRoom").value=cfg.room;
+$("iTitle").value=cfg.title;$("iNotes").value=cfg.notes;$("iDur").value=cfg.durS;$("iRec").checked=cfg.rec;$("iMood").value=cfg.mood;$("iFill").value=cfg.fill;$("iCount").value=cfg.count||"";$("iSound").checked=cfg.sound;$("iSep").value=cfg.sep;$("iHands").checked=cfg.hands;$("iGazeWalk").checked=cfg.gazeWalk;$("iSteps").checked=cfg.steps;$("iModels").value=cfg.models?"1":"0";if(cfg.room==="own")cfg.room="amphi";$("iRoom").value=cfg.room;
 $("oFill").textContent=cfg.fill+" %";
 const DURS=[[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"],[600,"10 min"]];
 function showDur(){$("durChips").innerHTML=DURS.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(cfg.durS===v)+'">'+v+' s · '+l+'</button>').join("")}
@@ -170,8 +171,8 @@ $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if
 function showSep(){$("oSepF").textContent=cfg.sep;$("oSep").textContent="Écart "+cfg.sep+" mm"}
 showSep();showDur();
 function readCfg(){
- const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
- const rebuild=n.fill!==cfg.fill||n.models!==cfg.models;cfg=n;$("oFill").textContent=cfg.fill+" %";showSep();showDur();
+ const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,count:Math.max(0,Math.min(400,Math.round(+$("iCount").value||0))),sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
+ const rebuild=n.fill!==cfg.fill||n.count!==cfg.count||n.models!==cfg.models;cfg=n;$("oFill").textContent=cfg.fill+" %";showSep();showDur();
  try{localStorage.setItem("vrSpeech.v1",JSON.stringify(cfg))}catch(e){}
  drawScreen();drawLectern(true);if(rebuild)buildAudience();setMurmur();setRoom();
 }
@@ -277,7 +278,7 @@ function setRoom(){const r=cfg.room||"amphi",photo=r!=="amphi"&&(r!=="own"||!!ow
  // photo avec un vrai public : pas de personnages 3D
  if(real&&parts.length){parts.forEach(m=>scene.remove(m));parts=[];people=[];dynIMs=[]}$("ownBox").classList.toggle("hide",r!=="own");
  // photo dont les sièges sont repérés : seuls le pupitre et le public restent en 3D ; sinon (photo personnelle) on garde l'estrade et les gradins
- sheetsOn=!!(photoSeats()&&photoSeats().stand);LECTERN.forEach(o=>o.visible=!sheetsOn);
+ sheetsOn=!!(photoSeats()&&photoSeats().stand)||cfg.count>0&&cfg.count<8&&!real;LECTERN.forEach(o=>o.visible=!sheetsOn);
  ROOM3D.forEach(o=>o.visible=!photo);if(photo&&!photoSeats()&&!real){ROOM3D.forEach(o=>o.visible=true);WALLS.forEach(o=>o.visible=false)}scene.fog.near=photo?40:16;scene.fog.far=photo?90:34;
  const key=r==="own"?(ownPano&&ownPano.url):photo?r:null;pano.visible=!!key&&panoKey===key;
  pano.rotation.y=photo&&PANOS[r]?PANOS[r].yaw:0;
@@ -448,13 +449,19 @@ function buildAudience(){
    for(let k=-30;k<=30;k++){const x=PS.x0+k*PS.w;if(Math.abs(x)>PS.xmax)continue;seats.push({x,y:top-.95,z,row:n-PS.first,yaw:0,empty:n<PS.first})}}}
  else for(let i=0;i<ROWS;i++){const R=ROW0+i*GAP,y=i*RISE,aMax=Math.min(1.2,Math.acos(Math.min(1,3.4/R)));
   for(const s of[-1,1])for(let k=0;;k++){const a=s*(.62/R+(k+.5)*.62/R);if(Math.abs(a)>aMax||Math.abs(R*Math.sin(a))>10.2)break;seats.push({x:R*Math.sin(a),y,z:-R*Math.cos(a),row:i})}}
- const occ=seats.filter(s=>!s.empty&&Math.random()*100<cfg.fill),n=occ.length;
+ // petit groupe : à 3 m de l'orateur, debout, un tous les 25°, centré face à lui
+ const NP=cfg.count|0,grp=[];if(NP>0&&NP<8){
+  for(let i=0;i<NP;i++){const a=(i-(NP-1)/2)*25*Math.PI/180,x=3*Math.sin(a),z=-3*Math.cos(a);
+   grp.push({x,y:PS&&PS.outdoor?PS.ground:PS||cfg.room!=="amphi"&&cfg.room!=="own"||z>-2.5?.6:0,z,row:0})}}
+ STAND=!!(PS&&PS.stand)||NP>0&&NP<8;
+ let occ;if(NP>=8){occ=seats.filter(s=>!s.empty);for(let i=occ.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[occ[i],occ[j]]=[occ[j],occ[i]]}occ=occ.slice(0,NP)}
+ else occ=NP>0?grp:seats.filter(s=>!s.empty&&Math.random()*100<cfg.fill);const n=occ.length;
  const chair=new THREE.Color(0x7a1422),cush=inst(box,seats.length),back=inst(box,seats.length);
  // en mode photo, les fauteuils 3D sont invisibles mais cachent les jambes des spectateurs du rang suivant, comme les vrais dossiers de la photo
  if(PS&&!PS.outdoor)for(const m of[cush,back]){m.material.colorWrite=false;m.renderOrder=-.5}
- if(PS&&PS.outdoor){chair.setHex(PS.chair);const sh=new THREE.InstancedMesh(shadowG,shadowM,seats.length);sh.renderOrder=-.4;sh.frustumCulled=false;sh.userData.keep=true;
-  seats.forEach((s,i)=>sh.setMatrixAt(i,M.makeTranslation(s.x,s.y+.01,s.z)));scene.add(sh);parts.push(sh)}
- if(STAND)cush.count=back.count=0;            // debout : pas de chaises
+ if(PS&&PS.outdoor){chair.setHex(PS.chair);const sh=new THREE.InstancedMesh(shadowG,shadowM,Math.max(1,occ.length));sh.count=occ.length;sh.renderOrder=-.4;sh.frustumCulled=false;sh.userData.keep=true;
+  occ.forEach((s,i)=>sh.setMatrixAt(i,M.makeTranslation(s.x,s.y+.01,s.z)));scene.add(sh);parts.push(sh)}
+ if(PS&&PS.stand)cush.count=back.count=0;            // debout : pas de chaises
  seats.forEach((s,i)=>{const yaw=s.yaw??Math.atan2(-s.x,-s.z);M.compose(V.set(s.x,s.y,s.z),Q.setFromEuler(E.set(0,yaw,0)),Sv.set(1,1,1));
   cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;

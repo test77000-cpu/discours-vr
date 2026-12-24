@@ -33,3 +33,7 @@ Trois scènes en plein air s'y ajoutent, avec le même public debout sur 180° e
 « Conférence avec un vrai public » (`photos/conference_public.jpg`) est une photo 360° d'un exposé dans l'auditorium du siège de l'ESO à Garching, avec une cinquantaine de spectateurs réels. Crédit : [ESO](https://www.eso.org/public/images/hq-auditorium-pan-ext/), licence CC BY 4.0, image réduite à 4096 × 2048. Les personnes étant reconnaissables, l'ESO interdit l'usage commercial de cette photo. Dans cette salle, aucun personnage 3D n'est ajouté ; la photo a été prise sur le côté du premier rang, pas depuis la place de l'orateur.
 
 Pour ajouter une salle : déposer la photo dans `photos/`, puis l'ajouter à `PANOS` dans `index.html` (le réglage `yaw` tourne la photo pour que le public soit face à l'orateur, `seats` décrit les rangs de sièges ; sans `seats`, l'estrade et les gradins 3D sont gardés) et au menu `iRoom`.
+
+## Nombre de participants
+
+Le menu permet d'écrire le nombre exact de participants (laisser vide pour utiliser le curseur « Salle remplie à »). À partir de 8, ce nombre de personnes est réparti au hasard sur les places de la salle. En dessous de 8, les participants se tiennent debout à 3 m de l'orateur, espacés de 25° et centrés face à lui : seul, il est en face ; à deux, ils sont à 25° l'un de l'autre ; à sept, ils couvrent 150°. Le pupitre est alors remplacé par les deux feuilles de notes pour ne pas les masquer.
