@@ -34,6 +34,9 @@ Trois scènes en plein air s'y ajoutent, avec le même public debout sur 180° e
 
 Pour ajouter une salle : déposer la photo dans `photos/`, puis l'ajouter à `PANOS` dans `index.html` (le réglage `yaw` tourne la photo pour que le public soit face à l'orateur, `seats` décrit les rangs de sièges ; sans `seats`, l'estrade et les gradins 3D sont gardés) et au menu `iRoom`.
 
-## Nombre de participants
+## Public : pourcentage assis ou nombre debout
 
-Le menu permet d'écrire le nombre exact de participants (laisser vide pour utiliser le curseur « Salle remplie à »). À partir de 8, ce nombre de personnes est réparti au hasard sur les places de la salle. En dessous de 8, les participants se tiennent debout à 3 m de l'orateur (distance réglable pendant la séance avec les boutons − et + du bandeau, par pas de 50 cm, de 1 à 8 m, sans changer les personnes), espacés de 25° et centrés face à lui : seul, il est en face ; à deux, ils sont à 25° l'un de l'autre ; à sept, ils couvrent 150°. Le pupitre est alors remplacé par les deux feuilles de notes pour ne pas les masquer.
+Le menu « Public » propose deux choix :
+
+- **Pourcentage assis dans la salle** : le curseur « Salle remplie à » fixe la part des places occupées (sur la plage et en plein air, le public est debout en demi-cercle sur 180°).
+- **Nombre debout devant soi** : on écrit le nombre de personnes (1 à 35). Elles se tiennent debout face à l'orateur, à 3 m, espacées de 25° et centrées : seule, la personne est en face ; à deux, elles sont à 25° l'une de l'autre ; à sept, elles couvrent 150°. Au-delà de 7, un nouveau rang se forme 1 m plus loin. Pendant la séance, les boutons − et + du bandeau rapprochent ou éloignent le groupe par pas de 50 cm (de 1 à 8 m), sans changer les personnes. Le pupitre est remplacé par les deux feuilles de notes.
