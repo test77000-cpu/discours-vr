@@ -80,13 +80,18 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.8 · 24 déc. 2026 · intervention d'un participant</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 8.0 · 24 déc. 2026 · humains réalistes au choix</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
    <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="plage">Plage ensoleillée (photo 360°)</option><option value="aube">Plage au lever du soleil (photo 360°)</option><option value="ville">En ville, sur une place (photo 360°)</option><option value="lotissement">Dans un lotissement (photo 360°)</option><option value="foret">En forêt (photo 360°)</option><option value="foret_neige">Forêt enneigée (photo 360°)</option><option value="foret_tropicale">Forêt tropicale (photo 360°)</option><option value="toit">Toit-terrasse avec vue sur la ville (photo 360°)</option><option value="stade">Devant un stade (photo 360°)</option><option value="eso">Conférence avec un vrai public (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
    <div style="font-size:12px;color:var(--mute);margin-top:4px">Photos 360° : Poly Haven (domaine public, CC0) ; « Conférence avec un vrai public » : <a href="https://www.eso.org/public/images/hq-auditorium-pan-ext/" target="_blank" rel="noopener" style="color:inherit">ESO</a> (CC BY 4.0), photo réduite. Voix des interventions : synthèse Piper, voix « siwis » (CC BY 4.0, université d'Édimbourg) et « gilles » (CC0)</div>
    <label class="hide" id="ownBox" style="display:block;margin-top:8px">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
+  </div>
+  <div class="room" style="margin:0 0 14px">
+   <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iChar">Personnages du public</label>
+   <select id="iChar" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="humains">Humains réalistes (nouveaux)</option><option value="actuels">Personnages actuels (stylisés, plus légers)</option></select>
+   <div id="charSt" style="font-size:12px;color:var(--mute);margin-top:4px">Humains réalistes : corps MakeHuman / MPFB (CC0), habillés et coiffés par notre générateur Blender.</div>
   </div>
   <p style="font-size:17px;font-weight:600;margin:0 0 6px">2. Lancez</p>
   <div class="go">
@@ -174,7 +179,7 @@ $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if
 function showSep(){$("oSepF").textContent=cfg.sep;$("oSep").textContent="Écart "+cfg.sep+" mm"}
 showSep();showDur();
 function readCfg(){
- const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,gdist:cfg.gdist||3,aud:$("iAud").value,interv:$("iInterv").checked,count:Math.max(1,Math.min(35,Math.round(+$("iCount").value||1))),sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
+ const n={chars:$("iChar").value,title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,gdist:cfg.gdist||3,aud:$("iAud").value,interv:$("iInterv").checked,count:Math.max(1,Math.min(35,Math.round(+$("iCount").value||1))),sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
  const rebuild=n.fill!==cfg.fill||n.count!==cfg.count||n.aud!==cfg.aud||n.models!==cfg.models;cfg=n;$("oFill").textContent=cfg.fill+" %";showAud();showSep();showDur();
  try{localStorage.setItem("vrSpeech.v1",JSON.stringify(cfg))}catch(e){}
  drawScreen();drawLectern(true);if(rebuild)buildAudience();setMurmur();setRoom();
@@ -363,7 +368,9 @@ function parseGLB(buf){
   const v={body:geo(n.mesh),head:geo(h.mesh),pivot:new THREE.Vector3(...(h.translation||[0,1.12,-.04])),arms:[]};
   const part=nm=>{const a=by[m[1]+"_"+nm];return a&&a.mesh!=null?{geo:geo(a.mesh),pivot:new THREE.Vector3(...(a.translation||[0,0,0]))}:null};
   const rig={};for(const k of["up","arm","thigh","shin"])for(const sd of["L","R"])rig[k+sd]=part(k+sd);
-  if(Object.values(rig).every(Boolean))prepRig(v,rig);
+  // repères facultatifs (personnages réalistes) : cheville et main, sinon valeurs par défaut
+  for(const k of["ankle","hand"])for(const sd of["L","R"]){const e=by[m[1]+"_"+k+sd];if(e&&e.translation)rig[k+sd+"P"]=new THREE.Vector3(...e.translation)}
+  if(["up","arm","thigh","shin"].every(k=>rig[k+"L"]&&rig[k+"R"]))prepRig(v,rig);
   else for(const sd of["L","R"])if(rig["arm"+sd])v.arms.push({geo:rig["arm"+sd].geo,pivot:rig["arm"+sd].pivot,side:sd==="L"?-1:1});
   // masque « vêtement » : tout ce qui n'a pas la couleur de la peau (prise sur la joue) peut changer de teinte
   const hp=v.head.attributes.position,hc=v.head.attributes.color;let bi=0,bd=9;
@@ -377,11 +384,11 @@ function parseGLB(buf){
  return out}
 function prepRig(v,r){
  const two=k=>[r[k+"L"],r[k+"R"]],P=k=>two(k).map(o=>o.pivot);
- const I=P("thigh"),K=P("shin"),S=P("up"),E=P("arm"),A=K.map(k=>k.clone().add(new THREE.Vector3(0,-.47,.03)));
+ const I=P("thigh"),K=P("shin"),S=P("up"),E=P("arm"),A=K.map((k,s)=>r[(s?"ankleR":"ankleL")+"P"]||k.clone().add(new THREE.Vector3(0,-.47,.03)));
  const H0=I[0].clone().add(I[1]).multiplyScalar(.5),Am=A[0].clone().add(A[1]).multiplyScalar(.5),L1=I.map((i,s)=>i.distanceTo(K[s])),L2=K.map((k,s)=>k.distanceTo(A[s]));
  v.R={I,K,S,E,A,H0,L1,L2,HS:new THREE.Vector3(0,Am.y+(L1[0]+L2[0])*.965,Am.z-.04),
   t0:I.map((i,s)=>K[s].clone().sub(i).normalize()),s0:K.map((k,s)=>A[s].clone().sub(k).normalize()),
-  ES:E.map((e,s)=>e.clone().sub(S[s])),HO:E.map(e=>new THREE.Vector3(-Math.sign(e.x)*.105,-.13,.35)),
+  ES:E.map((e,s)=>e.clone().sub(S[s])),HO:E.map((e,s)=>{const h=r[(s?"handR":"handL")+"P"];return h?h.clone().sub(e):new THREE.Vector3(-Math.sign(e.x)*.105,-.13,.35)}),
   g:{up:two("up").map(o=>o.geo),arm:two("arm").map(o=>o.geo),thigh:two("thigh").map(o=>o.geo),shin:two("shin").map(o=>o.geo)}};
  v.R.geos=[...v.R.g.up,...v.R.g.arm,...v.R.g.thigh,...v.R.g.shin]}
 const RG={Mt:new THREE.Matrix4(),Mbt:new THREE.Matrix4(),A:new THREE.Matrix4(),B:new THREE.Matrix4(),F:new THREE.Matrix4(),q:new THREE.Quaternion(),e:new THREE.Euler(),
@@ -435,6 +442,19 @@ try{const el=document.getElementById("glbData"),t=el?el.textContent.replace(/\s+
 catch(e){console.warn("Personnages Blender non chargés :",e);MODELS=null}
 function instM(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,Math.max(1,n));m.count=n;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.userData.keep=1;scene.add(m);parts.push(m);return m}
 let MODELS_PIV=[];
+// deux jeux de personnages : les actuels (intégrés à la page) et les humains réalistes (humains.glb, chargé à la demande)
+const MODELS_S=MODELS;let MODELS_H=null,hLoading=null;
+const CHAR_NOTE="Humains réalistes : corps MakeHuman / MPFB (CC0), habillés et coiffés par notre générateur Blender.";
+function loadHumans(){if(MODELS_H)return Promise.resolve(MODELS_H);
+ if(!hLoading)hLoading=fetch("humains.glb?v=8.0").then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.arrayBuffer()}).then(b=>MODELS_H=parseGLB(b)).catch(e=>{hLoading=null;throw e});
+ return hLoading}
+let customGlb=false;
+async function applyChars(){if(customGlb)return;const want=cfg.chars!=="actuels",st=$("charSt");
+ if(want&&!MODELS_H){st.textContent="Chargement des humains réalistes (3,7 Mo)…";
+  try{await loadHumans()}catch(e){st.textContent="Les humains réalistes n'ont pas pu être chargés ("+e.message+") : personnages actuels utilisés.";return}}
+ st.textContent=want?CHAR_NOTE:"Personnages stylisés d'origine, les plus fluides sur un téléphone ancien.";
+ const M=want?MODELS_H:MODELS_S;if(!M||MODELS===M)return;
+ MODELS=M;helmLoc.length=0;buildAudience(true);setRoom();people.forEach(nextMode)}
 function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
  // têtes fines pour les trois premiers rangs (vus de près), têtes légères pour le reste de la salle
  const groups=MODELS.map(()=>[]),hqI=[],lqI=[];MODELS.forEach((v,i)=>(v.hq?hqI:lqI).push(i));
@@ -530,7 +550,10 @@ function buildAudience0(){
  Object.values(IM).forEach(m=>{m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true});
 }
 buildAudience();
-$("iGlb").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.arrayBuffer().then(b=>{MODELS=parseGLB(b);cfg.models=true;$("iModels").value="1";buildAudience();setRoom();people.forEach(nextMode);hint(MODELS.filter(v=>!v.hq).length+" personnages chargés depuis "+f.name,4000)}).catch(err=>hint("Fichier non reconnu : "+err.message,6000))});
+$("iChar").value=cfg.chars==="actuels"?"actuels":"humains";
+$("iChar").addEventListener("change",()=>{customGlb=false;cfg.chars=$("iChar").value;try{localStorage.setItem("vrSpeech.v1",JSON.stringify(cfg))}catch(e){}applyChars()});
+setTimeout(applyChars,0);
+$("iGlb").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;f.arrayBuffer().then(b=>{MODELS=parseGLB(b);customGlb=true;helmLoc.length=0;cfg.models=true;$("iModels").value="1";buildAudience();setRoom();people.forEach(nextMode);hint(MODELS.filter(v=>!v.hq).length+" personnages chargés depuis "+f.name,4000)}).catch(err=>hint("Fichier non reconnu : "+err.message,6000))});
 
 const MOODS={kind:[["att",.72],["nod",.16],["nbr",.06],["phone",.03],["look",.03]],neutral:[["att",.58],["nod",.1],["nbr",.12],["phone",.1],["look",.1]],tough:[["att",.33],["nod",.04],["nbr",.22],["phone",.3],["look",.11]]};
 function nextMode(p){let r=Math.random(),m="att";for(const[k,w]of MOODS[cfg.mood]){if((r-=w)<0){m=k;break}}setMode(p,m)}
@@ -1069,6 +1092,7 @@ async function start(isVR,xs){
  readCfg();recFail=false;head.position.set(0,EYE,0);walkTo=null;dwell=null;stepQ=0;beginSession();
  if(cfg.steps&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}initAudio();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});if(cfg.interv)unlockVoices();
  if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
+ if(cfg.chars!=="actuels"&&MODELS!==MODELS_H){try{await applyChars()}catch(e){}}
  vr=isVR;running=true;keepAwake();decals.forEach(d=>d.visible=false);
  if(xs)await setupXR(xs);else startHands();t0=sess.t0;drawLectern(true);needCenter=true;dragYaw=0;dragPitch=-.08;
  $("menu").classList.add("hide");$("hud").classList.remove("hide");$("bClap").classList.toggle("hide",vr);$("bBoo").classList.toggle("hide",vr);$("div").classList.toggle("hide",!vr);

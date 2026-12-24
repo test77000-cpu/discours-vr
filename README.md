@@ -22,6 +22,23 @@ Les 12 types de spectateurs sont générés par `blender/personnages.py` (avec `
 
 puis remplacer le contenu de la balise `<script id="glbData">` par le fichier encodé en base64. Comptez une dizaine de minutes.
 
+## Humains réalistes (version 8.0)
+
+Au menu, « Personnages du public » propose dès le départ les **humains réalistes** (par défaut) ou les **personnages actuels** (stylisés, ci-dessus). Les humains réalistes sont dans `humains.glb`, chargé à la demande (3,7 Mo) ; s'il ne peut pas être chargé, la page garde les personnages actuels.
+
+Ils sont produits par `blender/humains.py` à partir du corps humain de MakeHuman, via l'extension MPFB2 (maillage de base, cibles de morphologie, squelette et poids : licence CC0) :
+
+- morphologie par les cibles « macro » (sexe, âge, musculature, corpulence, taille, origine) ;
+- vêtements dessinés sur le corps : zones couvertes gonflées le long de la normale (manches, cols en V, veste, ceinture, chaussures), tissu lissé sur le buste ;
+- pose assise par les poids du squelette, puis découpe en pièces rigides (corps, tête et cou, bras, avant-bras et main, cuisse, jambe et pied) autour des articulations, avec des rotules aux hanches, genoux, épaules et coudes pour que rien ne s'ouvre quand ils se lèvent ;
+- cheveux (calotte et volumes : chignon, queue, afro, carré, cheveux longs), yeux, sourcils, lèvres et barbes ; occlusion ambiante cuite dans les couleurs.
+
+Ils gardent les noms de pièces des personnages actuels, donc tout fonctionne de la même façon : se lever, lever la main, treillis, fusils et casques. Environ 6 600 triangles par personne (tête fine de 6 500 triangles pour les trois premiers rangs).
+
+    python blender/humains.py chemin/vers/mpfb2/src/mpfb/data humains.glb
+
+(module `bpy` de Blender, `numpy`, `scipy`, `scikit-image` ; une vingtaine de secondes.)
+
 ## Salles en photo 360°
 
 Au départ, le menu « Salle » propose l'amphithéâtre 3D ou une vraie salle en photo 360° : un théâtre (`photos/theatre.jpg`) ou une salle de conférence (`photos/conference.jpg`). Ces photos viennent de [Poly Haven](https://polyhaven.com) (« Theater 01 » et « School Hall », domaine public CC0) et sont réduites à 4096 × 2048. La photo est plaquée sur une grande sphère centrée sur les yeux ; seuls le pupitre et le public animé restent en 3D. Les spectateurs sont assis sur les vrais sièges de la photo : leur position a été repérée sur l'image (distance et écartement des rangs, hauteur des dossiers, pente du sol), et des dossiers 3D invisibles cachent leurs jambes derrière les vrais dossiers. En mode photo, on reste à l'endroit où la photo a été prise. « Ma photo 360° » permet de charger sa propre photo équirectangulaire (deux fois plus large que haute, prise depuis l'estrade) ; elle reste sur le téléphone.
