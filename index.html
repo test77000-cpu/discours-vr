@@ -80,11 +80,11 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.2 · 24 déc. 2026 · forêt : treillis, fusils et casques</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.3 · 24 déc. 2026 · toit-terrasse, stade, forêts enneigée et tropicale</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
-   <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="plage">Plage ensoleillée (photo 360°)</option><option value="aube">Plage au lever du soleil (photo 360°)</option><option value="ville">En ville, sur une place (photo 360°)</option><option value="lotissement">Dans un lotissement (photo 360°)</option><option value="foret">En forêt (photo 360°)</option><option value="eso">Conférence avec un vrai public (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
+   <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="plage">Plage ensoleillée (photo 360°)</option><option value="aube">Plage au lever du soleil (photo 360°)</option><option value="ville">En ville, sur une place (photo 360°)</option><option value="lotissement">Dans un lotissement (photo 360°)</option><option value="foret">En forêt (photo 360°)</option><option value="foret_neige">Forêt enneigée (photo 360°)</option><option value="foret_tropicale">Forêt tropicale (photo 360°)</option><option value="toit">Toit-terrasse avec vue sur la ville (photo 360°)</option><option value="stade">Devant un stade (photo 360°)</option><option value="eso">Conférence avec un vrai public (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
    <div style="font-size:12px;color:var(--mute);margin-top:4px">Photos 360° : Poly Haven (domaine public, CC0) ; « Conférence avec un vrai public » : <a href="https://www.eso.org/public/images/hq-auditorium-pan-ext/" target="_blank" rel="noopener" style="color:inherit">ESO</a> (CC BY 4.0), photo réduite</div>
    <label class="hide" id="ownBox" style="display:block;margin-top:8px">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
   </div>
@@ -264,6 +264,10 @@ const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1
  ville:{url:"photos/ville.jpg",yaw:1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:8,amax:1.52}},
  lotissement:{url:"photos/lotissement.jpg",yaw:-1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.2,p:1,rows:6,amax:1.52}},
  foret:{url:"photos/foret.jpg",yaw:-1.5708,seats:{outdoor:1,stand:1,armed:1,ground:.55,r0:3.4,p:1.05,rows:7,amax:1.52}},
+ foret_neige:{url:"photos/foret_neige.jpg",yaw:-2.36,seats:{outdoor:1,stand:1,armed:1,camo:"snow",hatC:0xe8eaec,ground:.55,r0:3.4,p:1.05,rows:7,amax:1.52}},
+ foret_tropicale:{url:"photos/foret_tropicale.jpg",yaw:0,seats:{outdoor:1,stand:1,armed:1,camo:"jungle",hat:"boonie",hatC:0x6f6b45,ground:.55,r0:3.4,p:1.05,rows:7,amax:1.52}},
+ toit:{url:"photos/toit.jpg",yaw:0,seats:{outdoor:1,stand:1,ground:.55,r0:2.8,p:.95,rows:3,amax:1.52}},
+ stade:{url:"photos/stade.jpg",yaw:-2.36,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:5,amax:1.52}},
  eso:{url:"photos/conference_public.jpg",yaw:-1.2,people:true},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
 const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
 const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
@@ -413,10 +417,13 @@ function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
   if(s===1&&p.release){p.release=false;launchTomato(T.v.copy(R.HO[1]).applyMatrix4(T.B).clone())}}
 }
 const clothMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:10,specular:0x141210});
-const camoU={value:0};
-clothMat.onBeforeCompile=sh=>{sh.uniforms.uCamo=camoU;
- sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uCamo;\nvarying float vCl;\nvarying vec3 vCp;\nfloat h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
-  .replace("#include <color_fragment>","#include <color_fragment>\nif(uCamo>.5&&vCl>.5){vec3 q=vCp*7.;float a=vn(q)*.65+vn(q*2.3)*.35,b=vn(q*1.6+17.)*.6+vn(q*3.4+5.)*.4;vec3 c=vec3(.33,.36,.22);c=mix(c,vec3(.19,.25,.13),step(.5,a));c=mix(c,vec3(.36,.27,.17),step(.62,b));c=mix(c,vec3(.09,.09,.07),step(.7,a));diffuseColor.rgb=c*.85;}");
+const camoU={value:0},camoC=[0,1,2,3].map(()=>({value:new THREE.Color()}));
+// palettes de camouflage : fond, taches 1, taches 2, ombres
+const CAMO={wood:[0x545c38,0x303f21,0x5c452b,0x171712],snow:[0xe4e7ea,0xb9bec4,0x8b9198,0x5c6168],jungle:[0x7b7a4c,0x4d6a2e,0x8a6c45,0x22301a]};
+function setCamo(k){camoU.value=k?1:0;if(k)camoC.forEach((u,i)=>u.value.setHex(CAMO[k][i]))}
+clothMat.onBeforeCompile=sh=>{sh.uniforms.uCamo=camoU;camoC.forEach((u,i)=>sh.uniforms["uC"+i]=u);
+ sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uCamo;\nuniform vec3 uC0,uC1,uC2,uC3;\nvarying float vCl;\nvarying vec3 vCp;\nfloat h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
+  .replace("#include <color_fragment>","#include <color_fragment>\nif(uCamo>.5&&vCl>.5){vec3 q=vCp*7.;float a=vn(q)*.65+vn(q*2.3)*.35,b=vn(q*1.6+17.)*.6+vn(q*3.4+5.)*.4;vec3 c=uC0;c=mix(c,uC1,step(.5,a));c=mix(c,uC2,step(.62,b));c=mix(c,uC3,step(.7,a));diffuseColor.rgb=c*.85;}");
  sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying float vCl;\nvarying vec3 vCp;\nattribute float aCloth;\nattribute float aHue;\nvec3 hueRot(vec3 c,float a){mat3 toY=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);mat3 toR=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);vec3 y=toY*c;float h=atan(y.z,y.y)+a;float ch=length(y.yz);return clamp(toR*vec3(y.x,ch*cos(h),ch*sin(h)),0.,1.);}")
  .replace("#include <color_vertex>","#include <color_vertex>\nvColor.xyz=mix(vColor.xyz,hueRot(vColor.xyz,aHue),aCloth);vCl=aCloth;vCp=position;")};
 const headMat=new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,shininess:22,specular:0x2a2420});
@@ -457,6 +464,8 @@ const rifleG=(()=>{const P=[],N=[],add=(g,x,y,z,rz=0)=>{g.rotateZ(rz);g.translat
 const helmG=(()=>{const pts=[];for(let i=0;i<=14;i++){const a=i/14*Math.PI/2;pts.push(new THREE.Vector2(Math.cos(a),Math.sin(a)))}
  pts.unshift(new THREE.Vector2(1.1,-.08),new THREE.Vector2(1.06,-.02));return new THREE.LatheGeometry(pts.reverse(),24)})();
 const helmM=new THREE.MeshPhongMaterial({color:0x4b5232,shininess:8,specular:0x111111,side:THREE.DoubleSide});
+// chapeau de brousse (forêt tropicale) : calotte souple et large bord tombant
+const boonieG=(()=>{const P=[[1.36,-.14],[1.26,-.06],[1.04,.02],[.97,.05],[.96,.3],[.92,.5],[.75,.62],[.4,.68],[0,.69]].map(([x,y])=>new THREE.Vector2(x,y));return new THREE.LatheGeometry(P,28)})();
 let helmIM=null;const helmLoc=[];
 const rifleM=new THREE.MeshPhongMaterial({color:0x2a2c27,shininess:35,specular:0x333333});
 const RF={x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),up:new THREE.Vector3(),m:new THREE.Matrix4()};
@@ -469,7 +478,7 @@ function buildAudience(same){const r0=Math.random;if(!same)audSeed=r0()*42949672
  try{buildAudience0()}finally{Math.random=r0}}
 function buildAudience0(){
  parts.forEach(p=>{scene.remove(p);if(!p.userData.keep)p.material.dispose()});parts=[];people=[];dynIMs=[];
- const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);ARMED=!!(PS&&PS.armed);camoU.value=ARMED?1:0;rifleIM=helmIM=null;
+ const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);ARMED=!!(PS&&PS.armed);setCamo(ARMED?PS.camo||"wood":0);rifleIM=helmIM=null;
  if(PS&&PS.outdoor){for(let i=0;i<PS.rows;i++){const R=PS.r0+i*PS.p;
    for(const s of[-1,1])for(let k=0;;k++){const a=s*(.31/R+k*.62/R);if(Math.abs(a)>PS.amax)break;seats.push({x:R*Math.sin(a),y:PS.ground,z:-R*Math.cos(a),row:i})}}}
  else if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
@@ -495,7 +504,7 @@ function buildAudience0(){
   cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;
  if(MODELS&&cfg.models){buildModels(occ);
-  if(ARMED){rifleIM=instM(rifleG,rifleM,people.length);helmIM=instM(helmG,helmM,people.length);dynIMs.push(rifleIM,helmIM);
+  if(ARMED){rifleIM=instM(rifleG,rifleM,people.length);helmIM=instM(PS.hat==="boonie"?boonieG:helmG,helmM,people.length);helmM.color.setHex(PS.hatC||0x4b5232);dynIMs.push(rifleIM,helmIM);
    MODELS.forEach((v,vi)=>{if(helmLoc[vi])return;v.head.computeBoundingBox();const b=v.head.boundingBox,c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());
     const r=Math.max(z.x,z.z)*.56;helmLoc[vi]=new THREE.Matrix4().compose(new THREE.Vector3(c.x,b.min.y+z.y*.69,c.z-z.z*.03),new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12,0,0)),new THREE.Vector3(r,r*.82,r*1.06))});people.forEach((p,i)=>{p.ri=i;p.hh=[new THREE.Vector3(),new THREE.Vector3()]})}
   return}
