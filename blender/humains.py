@@ -448,6 +448,20 @@ def dress(P, v):
             k = .05
             base[side, 2] = cap - k * np.logaddexp(0, (cap - zz) / k)
     base = smooth(base, fi, 12, .5)
+    # flou gaussien de la profondeur dans le plan du buste : plus aucune pointe, le tissu reste bombé
+    from scipy.spatial import cKDTree
+    if len(fi) > 10:
+        xy = base[fi][:, :2]
+        tree = cKDTree(xy)
+        sig = .32 if P["sex"] == "f" else .25
+        zb = np.empty(len(fi))
+        for q, nbr in enumerate(tree.query_ball_point(xy, 3 * sig)):
+            d2 = ((xy[nbr] - xy[q]) ** 2).sum(1)
+            w = np.exp(-d2 / (2 * sig * sig))
+            zb[q] = (w * base[fi[nbr], 2]).sum() / w.sum()
+        yy = base[fi, 1]
+        fade = smoothstep(.12, .45, nb0[fi, 2]) * smoothstep(yy.min(), yy.min() + .5, yy) * smoothstep(yy.max(), yy.max() - .5, yy)
+        base[fi, 2] = base[fi, 2] * (1 - fade) + zb * fade
     # col net : les sommets du bord sont posés sur la ligne d'encolure (plus de dents de scie)
     tm = torso & top
     for i in np.where(tm & (np.abs(y - collar) < .3))[0]:
