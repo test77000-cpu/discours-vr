@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.1 · 24 déc. 2026 · forêt : treillis et fusils</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.2 · 24 déc. 2026 · forêt : treillis, fusils et casques</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -453,6 +453,11 @@ const rifleG=(()=>{const P=[],N=[],add=(g,x,y,z,rz=0)=>{g.rotateZ(rz);g.translat
  add(new THREE.CylinderGeometry(.011,.011,.24,8),.64,.035,0,Math.PI/2);add(new THREE.BoxGeometry(.05,.16,.028),.16,-.08,0,.2);add(new THREE.BoxGeometry(.035,.1,.03),.0,-.05,0,.25);
  add(new THREE.BoxGeometry(.03,.035,.03),.22,.08,0);
  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.scale(.82,.72,.8);g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3));return g})();
+// casque militaire : calotte un peu plus large que la tête, bord légèrement évasé
+const helmG=(()=>{const pts=[];for(let i=0;i<=14;i++){const a=i/14*Math.PI/2;pts.push(new THREE.Vector2(Math.cos(a),Math.sin(a)))}
+ pts.unshift(new THREE.Vector2(1.1,-.08),new THREE.Vector2(1.06,-.02));return new THREE.LatheGeometry(pts.reverse(),24)})();
+const helmM=new THREE.MeshPhongMaterial({color:0x4b5232,shininess:8,specular:0x111111,side:THREE.DoubleSide});
+let helmIM=null;const helmLoc=[];
 const rifleM=new THREE.MeshPhongMaterial({color:0x2a2c27,shininess:35,specular:0x333333});
 const RF={x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),up:new THREE.Vector3(),m:new THREE.Matrix4()};
 const RDIR=new THREE.Vector3(-.62,-.68,.3).normalize();   // canon en diagonale devant le corps, vers le bas et la gauche
@@ -464,7 +469,7 @@ function buildAudience(same){const r0=Math.random;if(!same)audSeed=r0()*42949672
  try{buildAudience0()}finally{Math.random=r0}}
 function buildAudience0(){
  parts.forEach(p=>{scene.remove(p);if(!p.userData.keep)p.material.dispose()});parts=[];people=[];dynIMs=[];
- const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);ARMED=!!(PS&&PS.armed);camoU.value=ARMED?1:0;rifleIM=null;
+ const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);ARMED=!!(PS&&PS.armed);camoU.value=ARMED?1:0;rifleIM=helmIM=null;
  if(PS&&PS.outdoor){for(let i=0;i<PS.rows;i++){const R=PS.r0+i*PS.p;
    for(const s of[-1,1])for(let k=0;;k++){const a=s*(.31/R+k*.62/R);if(Math.abs(a)>PS.amax)break;seats.push({x:R*Math.sin(a),y:PS.ground,z:-R*Math.cos(a),row:i})}}}
  else if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
@@ -490,7 +495,9 @@ function buildAudience0(){
   cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;
  if(MODELS&&cfg.models){buildModels(occ);
-  if(ARMED){rifleIM=instM(rifleG,rifleM,people.length);dynIMs.push(rifleIM);people.forEach((p,i)=>{p.ri=i;p.hh=[new THREE.Vector3(),new THREE.Vector3()]})}
+  if(ARMED){rifleIM=instM(rifleG,rifleM,people.length);helmIM=instM(helmG,helmM,people.length);dynIMs.push(rifleIM,helmIM);
+   MODELS.forEach((v,vi)=>{if(helmLoc[vi])return;v.head.computeBoundingBox();const b=v.head.boundingBox,c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());
+    const r=Math.max(z.x,z.z)*.56;helmLoc[vi]=new THREE.Matrix4().compose(new THREE.Vector3(c.x,b.min.y+z.y*.69,c.z-z.z*.03),new THREE.Quaternion().setFromEuler(new THREE.Euler(-.12,0,0)),new THREE.Vector3(r,r*.82,r*1.06))});people.forEach((p,i)=>{p.ri=i;p.hh=[new THREE.Vector3(),new THREE.Vector3()]})}
   return}
  IM={thigh:inst(box,n),shin:inst(box,n),torso:inst(box,n),arm:inst(box,n*2),
   head:inst(headG,n,1),hair:inst(capG,n,1),hairB:inst(headG,n,1),eye:inst(eyeG,n*2,1),hand:inst(handG,n*2,1)};
@@ -542,7 +549,8 @@ function updateAudience(dt,time){
   if(p.cough>0){p.cough-=dt;pitch+=Math.sin(p.cough*18)*.12+.2}
   const yawH=p.yaw+p.cy+Math.sin(time*.4+p.ph)*.03;
   if(p.m&&p.m.R){poseRig(p,p.m,p.m.R,time,dt,boo,clap);if(rifleIM&&p.hh)placeRifle(p);V.copy(MODELS_PIV[p.vi]).applyMatrix4(RG.Mbt);
-   p.m.head.setMatrixAt(p.ii,M.compose(V,Q.setFromEuler(E.set(pitch,yawH,p.roll,"YXZ")),Sv.set(p.sc,p.sc,p.sc)));continue}
+   p.m.head.setMatrixAt(p.ii,M.compose(V,Q.setFromEuler(E.set(pitch,yawH,p.roll,"YXZ")),Sv.set(p.sc,p.sc,p.sc)));
+   if(helmIM&&p.hh)helmIM.setMatrixAt(p.ri,M2.multiplyMatrices(M,helmLoc[p.vi]));continue}
   if(p.m){p.m.head.setMatrixAt(p.ii,M.compose(p.pw,Q.setFromEuler(E.set(pitch,yawH,p.roll,"YXZ")),Sv.set(p.sc,p.sc,p.sc)));
    p.m.arms.forEach((a,s)=>{const sg=a.side;let th=0,ph=0;
     if(sg>0&&p.throwT>0)th=-2.6+1.5*(1-p.throwT/.45);
