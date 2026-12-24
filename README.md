@@ -42,3 +42,12 @@ Le menu « Public » propose deux choix :
 
 - **Pourcentage assis dans la salle** : le curseur « Salle remplie à » fixe la part des places occupées (sur la plage et en plein air, le public est debout en demi-cercle sur 180°).
 - **Nombre debout devant soi** : on écrit le nombre de personnes (1 à 35). Elles se tiennent debout face à l'orateur, à 3 m, espacées de 25° et centrées : seule, la personne est en face ; à deux, elles sont à 25° l'une de l'autre ; à sept, elles couvrent 150°. Au-delà de 7, un nouveau rang se forme 1 m plus loin. Pendant la séance, les boutons − et + du bandeau rapprochent ou éloignent le groupe par pas de 50 cm (de 1 à 8 m), sans changer les personnes. Le pupitre est remplacé par les deux feuilles de notes.
+
+## Intervention d'un participant
+
+La case « Intervention d'un participant à 30 s » du menu déclenche, 30 secondes après le début de la séance, une interruption par une personne proche de l'orateur :
+
+- public assis : la personne se lève et dit « Je ne suis pas d'accord », puis se rassoit ;
+- public debout (plein air ou « Nombre debout devant soi ») : la personne lève la main et dit « J'ai une question » (sans lever la main si elle tient un fusil).
+
+Les voix sont de vrais enregistrements (`audio/*.mp3`), voix d'homme ou de femme selon le personnage, joués en son spatialisé depuis la position de la personne. Ils ont été produits avec la synthèse vocale neuronale Piper : voix « siwis » (femme, jeu de données SIWIS, université d'Édimbourg, CC BY 4.0) et « gilles » (homme, CC0).

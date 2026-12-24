@@ -80,12 +80,12 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.3 · 24 déc. 2026 · toit-terrasse, stade, forêts enneigée et tropicale</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.4 · 24 déc. 2026 · intervention d'un participant</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
    <select id="iRoom" style="width:100%;max-width:420px;font-size:17px;min-height:46px"><option value="amphi">Amphithéâtre 3D</option><option value="theatre">Théâtre (photo 360°)</option><option value="conference">Salle de conférence (photo 360°)</option><option value="plage">Plage ensoleillée (photo 360°)</option><option value="aube">Plage au lever du soleil (photo 360°)</option><option value="ville">En ville, sur une place (photo 360°)</option><option value="lotissement">Dans un lotissement (photo 360°)</option><option value="foret">En forêt (photo 360°)</option><option value="foret_neige">Forêt enneigée (photo 360°)</option><option value="foret_tropicale">Forêt tropicale (photo 360°)</option><option value="toit">Toit-terrasse avec vue sur la ville (photo 360°)</option><option value="stade">Devant un stade (photo 360°)</option><option value="eso">Conférence avec un vrai public (photo 360°)</option><option value="own">Ma photo 360°…</option></select>
-   <div style="font-size:12px;color:var(--mute);margin-top:4px">Photos 360° : Poly Haven (domaine public, CC0) ; « Conférence avec un vrai public » : <a href="https://www.eso.org/public/images/hq-auditorium-pan-ext/" target="_blank" rel="noopener" style="color:inherit">ESO</a> (CC BY 4.0), photo réduite</div>
+   <div style="font-size:12px;color:var(--mute);margin-top:4px">Photos 360° : Poly Haven (domaine public, CC0) ; « Conférence avec un vrai public » : <a href="https://www.eso.org/public/images/hq-auditorium-pan-ext/" target="_blank" rel="noopener" style="color:inherit">ESO</a> (CC BY 4.0), photo réduite. Voix des interventions : synthèse Piper, voix « siwis » (CC BY 4.0, université d'Édimbourg) et « gilles » (CC0)</div>
    <label class="hide" id="ownBox" style="display:block;margin-top:8px">Votre photo 360° (format équirectangulaire, deux fois plus large que haute, prise depuis l'estrade)<input id="iPano" type="file" accept="image/*"></label>
   </div>
   <p style="font-size:17px;font-weight:600;margin:0 0 6px">2. Lancez</p>
@@ -104,6 +104,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <label class="w">Public<select id="iAud"><option value="pct">Pourcentage assis dans la salle</option><option value="num">Nombre debout devant soi</option></select></label>
    <label id="fillBox">Salle remplie à <span id="oFill"></span><input id="iFill" type="range" min="15" max="100" step="5"></label>
    <label id="countBox" class="hide">Nombre de personnes debout<input id="iCount" type="number" min="1" max="35" step="1" inputmode="numeric"><span style="font-size:12px;opacity:.75">Face à vous à 3 m, espacées de 25° (7 par rang, rangs suivants 1 m plus loin) ; distance réglable dans la scène par pas de 50 cm</span></label>
+   <label class="ck"><input id="iInterv" type="checkbox"> Intervention d'un participant à 30 s (assis : quelqu'un se lève et dit « Je ne suis pas d'accord » ; debout : quelqu'un lève la main et dit « J'ai une question »)</label>
    <label class="ck"><input id="iSound" type="checkbox"> Ambiance sonore (murmures, toux, applaudissements)</label>
    <label>Personnages<select id="iModels"><option value="1">Réalistes (Blender)</option><option value="0">Simples (plus fluide)</option></select></label>
    <label>Remplacer les personnages (.glb)<input id="iGlb" type="file" accept=".glb,model/gltf-binary"></label>
@@ -161,10 +162,10 @@ const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 
 /* ---------- réglages ---------- */
-const DEF={title:"Mon discours",notes:"Bonjour à toutes et à tous.\n• Accroche : une question au public\n• Point 1 – le contexte\n• Point 2 – la proposition\n• Point 3 – les bénéfices\n• Conclusion + merci",durS:120,rec:true,mood:"kind",fill:85,aud:"pct",count:3,gdist:3,sound:true,sep:62,hands:true,models:true,gazeWalk:true,steps:false,room:"amphi"};
+const DEF={title:"Mon discours",notes:"Bonjour à toutes et à tous.\n• Accroche : une question au public\n• Point 1 – le contexte\n• Point 2 – la proposition\n• Point 3 – les bénéfices\n• Conclusion + merci",durS:120,rec:true,mood:"kind",fill:85,interv:false,aud:"pct",count:3,gdist:3,sound:true,sep:62,hands:true,models:true,gazeWalk:true,steps:false,room:"amphi"};
 let cfg=Object.assign({},DEF);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem("vrSpeech.v1")||"{}"))}catch(e){}
-$("iTitle").value=cfg.title;$("iNotes").value=cfg.notes;$("iDur").value=cfg.durS;$("iRec").checked=cfg.rec;$("iMood").value=cfg.mood;$("iFill").value=cfg.fill;if(!cfg.aud)cfg.aud=cfg.count>0&&cfg.count<8?"num":"pct";if(!(cfg.count>0))cfg.count=3;$("iAud").value=cfg.aud;$("iCount").value=cfg.count;$("iSound").checked=cfg.sound;$("iSep").value=cfg.sep;$("iHands").checked=cfg.hands;$("iGazeWalk").checked=cfg.gazeWalk;$("iSteps").checked=cfg.steps;$("iModels").value=cfg.models?"1":"0";if(cfg.room==="own")cfg.room="amphi";$("iRoom").value=cfg.room;
+$("iTitle").value=cfg.title;$("iNotes").value=cfg.notes;$("iDur").value=cfg.durS;$("iRec").checked=cfg.rec;$("iMood").value=cfg.mood;$("iFill").value=cfg.fill;if(!cfg.aud)cfg.aud=cfg.count>0&&cfg.count<8?"num":"pct";if(!(cfg.count>0))cfg.count=3;$("iAud").value=cfg.aud;$("iInterv").checked=!!cfg.interv;$("iCount").value=cfg.count;$("iSound").checked=cfg.sound;$("iSep").value=cfg.sep;$("iHands").checked=cfg.hands;$("iGazeWalk").checked=cfg.gazeWalk;$("iSteps").checked=cfg.steps;$("iModels").value=cfg.models?"1":"0";if(cfg.room==="own")cfg.room="amphi";$("iRoom").value=cfg.room;
 $("oFill").textContent=cfg.fill+" %";
 const DURS=[[60,"1 min"],[120,"2 min"],[180,"3 min"],[300,"5 min"],[600,"10 min"]];
 function showDur(){$("durChips").innerHTML=DURS.map(([v,l])=>'<button type="button" data-v="'+v+'" aria-pressed="'+(cfg.durS===v)+'">'+v+' s · '+l+'</button>').join("")}
@@ -172,7 +173,7 @@ $("durChips").addEventListener("click",e=>{const b=e.target.closest("button");if
 function showSep(){$("oSepF").textContent=cfg.sep;$("oSep").textContent="Écart "+cfg.sep+" mm"}
 showSep();showDur();
 function readCfg(){
- const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,gdist:cfg.gdist||3,aud:$("iAud").value,count:Math.max(1,Math.min(35,Math.round(+$("iCount").value||1))),sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
+ const n={title:$("iTitle").value.trim()||"Mon discours",notes:$("iNotes").value,durS:Math.max(10,Math.min(3600,Math.round(+$("iDur").value||120))),rec:$("iRec").checked,mood:$("iMood").value,fill:+$("iFill").value,gdist:cfg.gdist||3,aud:$("iAud").value,interv:$("iInterv").checked,count:Math.max(1,Math.min(35,Math.round(+$("iCount").value||1))),sound:$("iSound").checked,sep:+$("iSep").value||62,hands:$("iHands").checked,gazeWalk:$("iGazeWalk").checked,steps:$("iSteps").checked,models:$("iModels").value==="1",room:$("iRoom").value};
  const rebuild=n.fill!==cfg.fill||n.count!==cfg.count||n.aud!==cfg.aud||n.models!==cfg.models;cfg=n;$("oFill").textContent=cfg.fill+" %";showAud();showSep();showDur();
  try{localStorage.setItem("vrSpeech.v1",JSON.stringify(cfg))}catch(e){}
  drawScreen();drawLectern(true);if(rebuild)buildAudience();setMurmur();setRoom();
@@ -370,7 +371,7 @@ function parseGLB(buf){
   const sk=[hc.getX(bi),hc.getY(bi),hc.getZ(bi)];
   for(const g of[v.body,...v.arms.map(a=>a.geo),...(v.R?v.R.geos:[])]){if(g.userData.cloth){g.setAttribute("aCloth",new THREE.BufferAttribute(g.userData.cloth,1));continue}const c=g.attributes.color,m2=new Float32Array(c.count);
    for(let i=0;i<c.count;i++)m2[i]=Math.abs(c.getX(i)-sk[0])+Math.abs(c.getY(i)-sk[1])+Math.abs(c.getZ(i)-sk[2])>.12?1:0;g.setAttribute("aCloth",new THREE.BufferAttribute(m2,1))}
-  v.hq=hq;out.push(v)}}
+  v.hq=hq;v.sex="mfmmffmmfmfm"[+m[1].slice(1)]||"";out.push(v)}}
  if(!out.length)throw new Error("aucun personnage Pxx_body / Pxx_head dans le fichier");
  return out}
 function prepRig(v,r){
@@ -387,7 +388,7 @@ const RG={Mt:new THREE.Matrix4(),Mbt:new THREE.Matrix4(),A:new THREE.Matrix4(),B
 const ease=x=>x*x*(3-2*x);
 // se lever (cinématique inverse des jambes, pieds fixes), huer le poing levé, lancer une tomate
 function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
- const tgt=STAND||boo&&time>p.standAt?1:0;if(p.u!==tgt)p.u=Math.max(0,Math.min(1,p.u+(tgt>p.u?1:-1)*dt*1.25));
+ const tgt=STAND||p.rise||boo&&time>p.standAt?1:0;if(p.u!==tgt)p.u=Math.max(0,Math.min(1,p.u+(tgt>p.u?1:-1)*dt*1.25));
  const st=ease(p.u),lean=Math.sin(Math.PI*p.u)*.5;
  T.hc.copy(R.H0).lerp(R.HS,st);
  T.Mt.makeTranslation(-R.H0.x,-R.H0.y,-R.H0.z).premultiply(T.A.makeRotationX(lean)).premultiply(T.B.makeTranslation(T.hc.x,T.hc.y,T.hc.z));
@@ -400,6 +401,7 @@ function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
   T.q.setFromUnitVectors(R.s0[s],T.w.subVectors(A,T.kn).normalize());T.A.compose(T.kn,T.q,T.one);rt.shin[s].setMatrixAt(p.ii,T.B.multiplyMatrices(p.body,T.A))}
  for(let s=0;s<2;s++){const sg=s?1:-1,r=p.arm[s];let ts=0,te=STAND&&!boo?.12+.04*Math.sin(time*.6+p.ph+s):st*1.1,fe=0;
   if(p.mode==="phone"&&!boo){te=-.5;fe=-sg*.3}
+  if(s===1&&p.handUp&&!ARMED){ts=-2.75;te=.2;fe=0}
   if(ARMED){const q=RPOSE[s];ts=q[0];te=q[1];fe=-sg*q[2]}
   if(clap&&!ARMED){ts=-.5;te=-.45;fe=-sg*(.15+.15*Math.abs(Math.sin(time*13+p.ph)))}
   if(boo&&p.u>.3&&!ARMED){ts=-2.2+.18*Math.sin(time*9+p.ph+s*1.7);te=.3}
@@ -444,7 +446,7 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
    rt.body.setMatrixAt(ii,body);rt.arms.forEach(a=>a.im.setMatrixAt(ii,M.multiplyMatrices(body,M2.makeTranslation(a.pivot.x,a.pivot.y,a.pivot.z))));
    hue[ii]=pick(HUES);
    const pw=v.pivot.clone().applyMatrix4(body),hw=new THREE.Vector3(0,.11,.02).add(v.pivot).applyMatrix4(body),dist=Math.hypot(hw.x,hw.z);
-   people.push({m:rt,vi,ii,body,sc,pw,hw,yaw:Math.atan2(-hw.x,-hw.z),bp:-Math.atan2(EYE-hw.y,dist),dir:new THREE.Vector3(hw.x,hw.y-EYE,hw.z).normalize(),arm:[{x:0,y:0,z:0},{x:0,y:0,z:0}],u:STAND?1:0,standAt:0,thrown:true,release:false,
+   people.push({m:rt,vi,ii,sex:v.sex,body,sc,pw,hw,yaw:Math.atan2(-hw.x,-hw.z),bp:-Math.atan2(EYE-hw.y,dist),dir:new THREE.Vector3(hw.x,hw.y-EYE,hw.z).normalize(),arm:[{x:0,y:0,z:0},{x:0,y:0,z:0}],u:STAND?1:0,standAt:0,thrown:true,release:false,
     row:s.row,throwT:0,mode:"att",t:rnd(0,4),cy:0,cp:0,ty:0,tp:0,roll:rnd(-.06,.06),ph:rnd(0,6.3),look:0,cough:0})});
   for(const g of[v.body,...v.arms.map(a=>a.geo),...(v.R?v.R.geos:[])])g.setAttribute("aHue",new THREE.InstancedBufferAttribute(hue,1));
  });
@@ -944,7 +946,23 @@ function trackGaze(dt){if(!sess||sess.done)return;
  V.set(0,0,-1).applyQuaternion(head.quaternion);const yaw=Math.atan2(-V.x,-V.z)*180/Math.PI,pitch=Math.asin(Math.max(-1,Math.min(1,V.y)))*180/Math.PI;
  const nearL=Math.hypot(head.position.x,head.position.z+.6)<1.4,z=pitch<-22?(nearL?"notes":"floor"):yaw>15?"left":yaw<-15?"right":"center";sess.gaze[z]+=dt;
  if(elapsed()>=sess.dur)endSession("time")}
-function beginSession(){sess={t0:performance.now(),dur:cfg.durS,gaze:{left:0,center:0,right:0,notes:0,floor:0},segs:[],done:false,contacts:0,seen:new Set(),dist:0,moveT:0,stage:{left:0,center:0,right:0},lectT:0,boos:0};pend=null;$("report").classList.add("hide");startRec()}
+// intervention d'un participant : vraie voix (enregistrements dans audio/), spatialisée à la position de la personne
+const VOICE={},voiceBuf=k=>VOICE[k]||(VOICE[k]=fetch("audio/"+k+".mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).catch(e=>{console.warn("voix",k,e);return null}));
+function intervene(){if(!people.length||!ac)return;const q=STAND,kind=q?"question":"desaccord";
+ const near=people.slice().sort((a,b)=>a.hw.distanceToSquared(head.position)-b.hw.distanceToSquared(head.position)).slice(0,Math.min(5,people.length));
+ const p=pick(near);setMode(p,"att");p.t=12;
+ if(q)p.handUp=true;else p.rise=true;
+ const sex=p.sex||(Math.random()<.5?"m":"f"),key=kind+(sex==="f"?"_femme":"_homme");
+ setTimeout(()=>voiceBuf(key).then(buf=>{if(!buf||!running)return;
+  const L=ac.listener,h=head.position,f=new THREE.Vector3(0,0,-1).applyQuaternion(head.quaternion);
+  if(L.positionX){L.positionX.value=h.x;L.positionY.value=h.y;L.positionZ.value=h.z;L.forwardX.value=f.x;L.forwardY.value=f.y;L.forwardZ.value=f.z;L.upX.value=0;L.upY.value=1;L.upZ.value=0}
+  else{L.setPosition(h.x,h.y,h.z);L.setOrientation(f.x,f.y,f.z,0,1,0)}
+  const src=ac.createBufferSource(),pan=ac.createPanner(),g=ac.createGain();pan.panningModel="HRTF";pan.distanceModel="inverse";pan.refDistance=3;pan.rolloffFactor=.6;
+  if(pan.positionX){pan.positionX.value=p.hw.x;pan.positionY.value=p.hw.y;pan.positionZ.value=p.hw.z}else pan.setPosition(p.hw.x,p.hw.y,p.hw.z);
+  g.gain.value=1.6;src.buffer=buf;src.connect(g).connect(pan).connect(ac.destination);src.start();
+  if(sess&&!sess.done)sess.interv=kind}),q?700:1500);
+ setTimeout(()=>{p.handUp=false},q?4500:0);setTimeout(()=>{p.rise=false},q?0:7000)}
+function beginSession(){ sess={ivDone:!cfg.interv,t0:performance.now(),dur:cfg.durS,gaze:{left:0,center:0,right:0,notes:0,floor:0},segs:[],done:false,contacts:0,seen:new Set(),dist:0,moveT:0,stage:{left:0,center:0,right:0},lectT:0,boos:0};pend=null;$("report").classList.add("hide");startRec()}
 function endSession(why){if(!sess||sess.done)return;sess.done=true;sess.end=elapsed();sess.why=why;stopRec();if(why!=="quit")applause();drawLectern(true);
  setTimeout(()=>{stop();renderReport();$("report").classList.remove("hide");$("menu").scrollTop=0},why==="quit"?0:2600)}
 const fmt=s=>{s=Math.round(s);return s<60?s+" s":Math.floor(s/60)+" min "+String(s%60).padStart(2,"0")+" s"};
@@ -1026,7 +1044,7 @@ $("bDl").addEventListener("click",()=>{if(!sess)return;const a=document.createEl
 function hint(txt,ms){const h=$("hint");h.textContent=txt;h.classList.remove("hide");clearTimeout(hint.t);hint.t=setTimeout(()=>h.classList.add("hide"),ms)}
 async function start(isVR,xs){
  readCfg();recFail=false;head.position.set(0,EYE,0);walkTo=null;dwell=null;stepQ=0;beginSession();
- if(cfg.steps&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}initAudio();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});
+ if(cfg.steps&&typeof DeviceMotionEvent!=="undefined"&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}initAudio();if(ac&&ac.state==="suspended")ac.resume().catch(()=>{});if(ac&&cfg.interv)for(const k of["question","desaccord"])for(const x of["_homme","_femme"])voiceBuf(k+x);
  if(typeof DeviceOrientationEvent!=="undefined"&&DeviceOrientationEvent.requestPermission){try{await DeviceOrientationEvent.requestPermission()}catch(e){}}
  vr=isVR;running=true;keepAwake();decals.forEach(d=>d.visible=false);
  if(xs)await setupXR(xs);else startHands();t0=sess.t0;drawLectern(true);needCenter=true;dragYaw=0;dragPitch=-.08;
@@ -1130,6 +1148,7 @@ function tick(){
  const now=performance.now(),dt=Math.min(.1,(now-last)/1000),time=now/1000;last=now;
  if(running){orientHead();updateMove(dt);trackGaze(dt);drawLectern();maybeCough(dt);updateHands(time);updateTomatoes(dt,time)}
  else head.quaternion.setFromEuler(E.set(-.06,Math.sin(time*.12)*.55,0,"YXZ"));
+ if(sess&&!sess.done&&!sess.ivDone&&elapsed()>=30){sess.ivDone=true;intervene()}
  updateAudience(dt,time);pano.position.copy(head.position);SHEETS.visible=running&&sheetsOn;
  const w=xrS?xrS.W:innerWidth,h=xrS?xrS.H:innerHeight;
  if(running&&vr){const hw=w/2,half=sepPx()*(xrS?w/Math.max(innerWidth,innerHeight):1)/2;
