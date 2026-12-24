@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.7 · 24 déc. 2026 · intervention : compte à rebours sur le pupitre</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.8 · 24 déc. 2026 · intervention d'un participant</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -319,8 +319,6 @@ function drawPage(T,sec,paper){
  x.fillStyle=sec>=lim?"#d8321f":sec>lim-Math.min(30,lim/4)?(paper?"#c77a00":"#ffb347"):(paper?"#1d7a3a":"#9ee6a8");x.font="600 120px Inter,sans-serif";x.textAlign="left";x.fillText(f(sec),40,130);
  x.fillStyle=paper?"#6b5d55":"#bba79c";x.font="44px Inter,sans-serif";x.fillText("/ "+f(lim),400,128);
  if(recOn){x.fillStyle="#ff4a3d";x.beginPath();x.arc(930,95,16,0,6.3);x.fill();x.fillStyle="#bba79c";x.font="30px Inter,sans-serif";x.textAlign="right";x.fillText("micro",900,106);x.textAlign="left"}
- let ss=null;try{ss=sess}catch(e){}   // sess est déclaré plus bas dans le script
- if(cfg.interv&&ss){const r=Math.max(0,30-sec);x.fillStyle=paper?"#8a3b12":"#ffb347";x.font="600 32px Inter,sans-serif";x.textAlign="right";x.fillText(ss.ivDone?"Intervention : maintenant":"Intervention dans "+r+" s",984,150);x.textAlign="left"}
  x.fillStyle=paper?"#d9cfc0":"#3a1a20";x.fillRect(40,160,944,4);
  x.fillStyle=paper?"#1c1714":"#f6ecdf";x.font="54px Inter,sans-serif";wrap(x,cfg.notes,944).slice(0,7).forEach((l,i)=>x.fillText(l,40,238+i*64));
  T.t.needsUpdate=true}
