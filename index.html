@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.0 · 24 déc. 2026 · public : pourcentage assis ou nombre debout</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.1 · 24 déc. 2026 · forêt : treillis et fusils</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -263,7 +263,7 @@ const PANOS={theatre:{url:"photos/theatre.jpg",yaw:Math.PI/2,seats:{d1:1.512,p:1
  aube:{url:"photos/plage_soleil_levant.jpg",yaw:-.8,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:8,amax:1.52,chair:0x8a6a4a}},
  ville:{url:"photos/ville.jpg",yaw:1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:8,amax:1.52}},
  lotissement:{url:"photos/lotissement.jpg",yaw:-1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.2,p:1,rows:6,amax:1.52}},
- foret:{url:"photos/foret.jpg",yaw:-1.5708,seats:{outdoor:1,stand:1,ground:.55,r0:3.4,p:1.05,rows:7,amax:1.52}},
+ foret:{url:"photos/foret.jpg",yaw:-1.5708,seats:{outdoor:1,stand:1,armed:1,ground:.55,r0:3.4,p:1.05,rows:7,amax:1.52}},
  eso:{url:"photos/conference_public.jpg",yaw:-1.2,people:true},conference:{url:"photos/conference.jpg",yaw:.42,seats:{blocks:[[-8.4,-3,0],[-1.86,1.14,0],[2,3.8,2],[4.4,5.6,4]],z0:5.1,p:.98,w:.6,floor:-.35,rows:14}}};
 const panoMat=new THREE.MeshBasicMaterial({fog:false,depthWrite:false});
 const pano=new THREE.Mesh(new THREE.SphereGeometry(45,72,36),panoMat);pano.geometry.scale(-1,1,1);pano.renderOrder=-1;pano.visible=false;scene.add(pano);
@@ -396,8 +396,9 @@ function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
   T.q.setFromUnitVectors(R.s0[s],T.w.subVectors(A,T.kn).normalize());T.A.compose(T.kn,T.q,T.one);rt.shin[s].setMatrixAt(p.ii,T.B.multiplyMatrices(p.body,T.A))}
  for(let s=0;s<2;s++){const sg=s?1:-1,r=p.arm[s];let ts=0,te=STAND&&!boo?.12+.04*Math.sin(time*.6+p.ph+s):st*1.1,fe=0;
   if(p.mode==="phone"&&!boo){te=-.5;fe=-sg*.3}
-  if(clap){ts=-.5;te=-.45;fe=-sg*(.15+.15*Math.abs(Math.sin(time*13+p.ph)))}
-  if(boo&&p.u>.3){ts=-2.2+.18*Math.sin(time*9+p.ph+s*1.7);te=.3}
+  if(ARMED){const q=RPOSE[s];ts=q[0];te=q[1];fe=-sg*q[2]}
+  if(clap&&!ARMED){ts=-.5;te=-.45;fe=-sg*(.15+.15*Math.abs(Math.sin(time*13+p.ph)))}
+  if(boo&&p.u>.3&&!ARMED){ts=-2.2+.18*Math.sin(time*9+p.ph+s*1.7);te=.3}
   const thr=s===1&&p.throwT>0;
   if(thr){const k=1-p.throwT/.8;
    if(k<.45){const q=k/.45;ts=-2.2-1.2*q;te=.3-.16*q}            // armer le bras derrière la tête
@@ -408,11 +409,16 @@ function poseRig(p,rt,R,time,dt,boo,clap){const T=RG;
   else{const kk=Math.min(1,dt*7);r.x+=(ts-r.x)*kk;r.z+=(te-r.z)*kk;r.y+=(fe-r.y)*kk}
   T.q.setFromEuler(T.e.set(r.x,0,0));T.A.compose(R.S[s],T.q,T.one);rt.up[s].setMatrixAt(p.ii,T.B.multiplyMatrices(T.Mbt,T.A));
   T.q.setFromEuler(T.e.set(r.z,r.y,0,"YXZ"));T.F.compose(R.ES[s],T.q,T.one);T.A.multiply(T.F);rt.arm[s].setMatrixAt(p.ii,T.B.multiplyMatrices(T.Mbt,T.A));
+  if(ARMED&&p.hh)p.hh[s].copy(R.HO[s]).applyMatrix4(T.B);
   if(s===1&&p.release){p.release=false;launchTomato(T.v.copy(R.HO[1]).applyMatrix4(T.B).clone())}}
 }
 const clothMat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:10,specular:0x141210});
-clothMat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aCloth;\nattribute float aHue;\nvec3 hueRot(vec3 c,float a){mat3 toY=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);mat3 toR=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);vec3 y=toY*c;float h=atan(y.z,y.y)+a;float ch=length(y.yz);return clamp(toR*vec3(y.x,ch*cos(h),ch*sin(h)),0.,1.);}")
- .replace("#include <color_vertex>","#include <color_vertex>\nvColor.xyz=mix(vColor.xyz,hueRot(vColor.xyz,aHue),aCloth);")};
+const camoU={value:0};
+clothMat.onBeforeCompile=sh=>{sh.uniforms.uCamo=camoU;
+ sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform float uCamo;\nvarying float vCl;\nvarying vec3 vCp;\nfloat h3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}")
+  .replace("#include <color_fragment>","#include <color_fragment>\nif(uCamo>.5&&vCl>.5){vec3 q=vCp*7.;float a=vn(q)*.65+vn(q*2.3)*.35,b=vn(q*1.6+17.)*.6+vn(q*3.4+5.)*.4;vec3 c=vec3(.33,.36,.22);c=mix(c,vec3(.19,.25,.13),step(.5,a));c=mix(c,vec3(.36,.27,.17),step(.62,b));c=mix(c,vec3(.09,.09,.07),step(.7,a));diffuseColor.rgb=c*.85;}");
+ sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nvarying float vCl;\nvarying vec3 vCp;\nattribute float aCloth;\nattribute float aHue;\nvec3 hueRot(vec3 c,float a){mat3 toY=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);mat3 toR=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);vec3 y=toY*c;float h=atan(y.z,y.y)+a;float ch=length(y.yz);return clamp(toR*vec3(y.x,ch*cos(h),ch*sin(h)),0.,1.);}")
+ .replace("#include <color_vertex>","#include <color_vertex>\nvColor.xyz=mix(vColor.xyz,hueRot(vColor.xyz,aHue),aCloth);vCl=aCloth;vCp=position;")};
 const headMat=new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,shininess:22,specular:0x2a2420});
 try{const el=document.getElementById("glbData"),t=el?el.textContent.replace(/\s+/g,""):"";
  if(t.length>100){const bs=atob(t),u=new Uint8Array(bs.length);for(let i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);MODELS=parseGLB(u.buffer)}}
@@ -439,14 +445,26 @@ function buildModels(occ){MODELS_PIV=MODELS.map(v=>v.pivot);
 }
 // ombre douce sous chaque chaise posée sur le sable
 const shadowG=new THREE.PlaneGeometry(1,1.1).rotateX(-Math.PI/2),shadowM=(()=>{const T=texCanvas(64,64),g=T.x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,"rgba(0,0,0,.45)");g.addColorStop(1,"rgba(0,0,0,0)");T.x.fillStyle=g;T.x.fillRect(0,0,64,64);T.t.needsUpdate=true;return new THREE.MeshBasicMaterial({map:T.t,transparent:true,depthWrite:false,fog:false})})();
-let STAND=false;
+let STAND=false,ARMED=false,rifleIM=null,RPOSE=[[.05,.5,.2],[-.1,-.3,.25]];  // bras gauche (main avant) et droit (poignée) : épaule, coude, rotation vers l'intérieur
+
+// fusil (origine à la poignée, canon vers +x), assemblé en une seule géométrie
+const rifleG=(()=>{const P=[],N=[],add=(g,x,y,z,rz=0)=>{g.rotateZ(rz);g.translate(x,y,z);g=g.toNonIndexed();P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array)};
+ add(new THREE.BoxGeometry(.26,.11,.045),-.2,-.005,0,.06);add(new THREE.BoxGeometry(.36,.075,.052),.11,.03,0);add(new THREE.BoxGeometry(.24,.062,.058),.4,.03,0);
+ add(new THREE.CylinderGeometry(.011,.011,.24,8),.64,.035,0,Math.PI/2);add(new THREE.BoxGeometry(.05,.16,.028),.16,-.08,0,.2);add(new THREE.BoxGeometry(.035,.1,.03),.0,-.05,0,.25);
+ add(new THREE.BoxGeometry(.03,.035,.03),.22,.08,0);
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.scale(.82,.72,.8);g.setAttribute("normal",new THREE.Float32BufferAttribute(N,3));return g})();
+const rifleM=new THREE.MeshPhongMaterial({color:0x2a2c27,shininess:35,specular:0x333333});
+const RF={x:new THREE.Vector3(),y:new THREE.Vector3(),z:new THREE.Vector3(),up:new THREE.Vector3(),m:new THREE.Matrix4()};
+const RDIR=new THREE.Vector3(-.62,-.68,.3).normalize();   // canon en diagonale devant le corps, vers le bas et la gauche
+function placeRifle(p){const g=p.hh[1];RF.x.copy(RDIR).transformDirection(p.body);RF.up.setFromMatrixColumn(p.body,1).normalize();
+ RF.z.crossVectors(RF.x,RF.up).normalize();RF.y.crossVectors(RF.z,RF.x);RF.up.setFromMatrixColumn(p.body,2).normalize();RF.m.makeBasis(RF.x,RF.y,RF.z).setPosition(RF.up.multiplyScalar(-.035).add(g));rifleIM.setMatrixAt(p.ri,RF.m)}
 let audSeed=1;
 function buildAudience(same){const r0=Math.random;if(!same)audSeed=r0()*4294967296>>>0;let a=audSeed;
  Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  try{buildAudience0()}finally{Math.random=r0}}
 function buildAudience0(){
  parts.forEach(p=>{scene.remove(p);if(!p.userData.keep)p.material.dispose()});parts=[];people=[];dynIMs=[];
- const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);
+ const seats=[],PS=typeof photoSeats==="function"?photoSeats():null;STAND=!!(PS&&PS.stand);ARMED=!!(PS&&PS.armed);camoU.value=ARMED?1:0;rifleIM=null;
  if(PS&&PS.outdoor){for(let i=0;i<PS.rows;i++){const R=PS.r0+i*PS.p;
    for(const s of[-1,1])for(let k=0;;k++){const a=s*(.31/R+k*.62/R);if(Math.abs(a)>PS.amax)break;seats.push({x:R*Math.sin(a),y:PS.ground,z:-R*Math.cos(a),row:i})}}}
  else if(PS&&PS.blocks){for(let n=0;n<PS.rows;n++)for(const[x0,x1,from]of PS.blocks)if(n>=from)for(let x=x0;x<=x1+1e-6;x+=PS.w)seats.push({x,y:PS.floor,z:-(PS.z0+n*PS.p),row:n,yaw:0})}
@@ -471,7 +489,9 @@ function buildAudience0(){
  seats.forEach((s,i)=>{const yaw=s.yaw??Math.atan2(-s.x,-s.z);M.compose(V.set(s.x,s.y,s.z),Q.setFromEuler(E.set(0,yaw,0)),Sv.set(1,1,1));
   cush.setMatrixAt(i,M2.multiplyMatrices(M,LOC.cush));back.setMatrixAt(i,M2.multiplyMatrices(M,PS?LOC.backP:LOC.back));cush.setColorAt(i,chair);back.setColorAt(i,chair)});
  cush.instanceColor.needsUpdate=back.instanceColor.needsUpdate=true;
- if(MODELS&&cfg.models){buildModels(occ);return}
+ if(MODELS&&cfg.models){buildModels(occ);
+  if(ARMED){rifleIM=instM(rifleG,rifleM,people.length);dynIMs.push(rifleIM);people.forEach((p,i)=>{p.ri=i;p.hh=[new THREE.Vector3(),new THREE.Vector3()]})}
+  return}
  IM={thigh:inst(box,n),shin:inst(box,n),torso:inst(box,n),arm:inst(box,n*2),
   head:inst(headG,n,1),hair:inst(capG,n,1),hairB:inst(headG,n,1),eye:inst(eyeG,n*2,1),hand:inst(handG,n*2,1)};
  dynIMs=[IM.head,IM.hair,IM.hairB,IM.eye,IM.hand];
@@ -521,7 +541,7 @@ function updateAudience(dt,time){
   let pitch=p.bp+p.cp+(p.mode==="nod"&&!clap?Math.sin(time*5+p.ph)*.13:0)+Math.sin(time*.7+p.ph)*.015;
   if(p.cough>0){p.cough-=dt;pitch+=Math.sin(p.cough*18)*.12+.2}
   const yawH=p.yaw+p.cy+Math.sin(time*.4+p.ph)*.03;
-  if(p.m&&p.m.R){poseRig(p,p.m,p.m.R,time,dt,boo,clap);V.copy(MODELS_PIV[p.vi]).applyMatrix4(RG.Mbt);
+  if(p.m&&p.m.R){poseRig(p,p.m,p.m.R,time,dt,boo,clap);if(rifleIM&&p.hh)placeRifle(p);V.copy(MODELS_PIV[p.vi]).applyMatrix4(RG.Mbt);
    p.m.head.setMatrixAt(p.ii,M.compose(V,Q.setFromEuler(E.set(pitch,yawH,p.roll,"YXZ")),Sv.set(p.sc,p.sc,p.sc)));continue}
   if(p.m){p.m.head.setMatrixAt(p.ii,M.compose(p.pw,Q.setFromEuler(E.set(pitch,yawH,p.roll,"YXZ")),Sv.set(p.sc,p.sc,p.sc)));
    p.m.arms.forEach((a,s)=>{const sg=a.side;let th=0,ph=0;
@@ -783,7 +803,7 @@ let queue=[];
 function boo(){const t=performance.now()/1000;if(t<booUntil+1.5)return;booUntil=t+6.5;playBoo();if(sess&&!sess.done)sess.boos++;
  people.forEach(p=>p.standAt=t+rnd(.05,1.2));
  for(let i=0;i<16;i++)queue.push(t+rnd(1.2,5.6));queue.sort((a,b)=>a-b)}
-function throwOne(){const cand=people.filter(p=>p.row<7&&!(p.throwT>0));if(!cand.length)return;const p=pick(cand);
+function throwOne(){if(ARMED)return;const cand=people.filter(p=>p.row<7&&!(p.throwT>0));if(!cand.length)return;const p=pick(cand);
  if(p.m&&p.m.R){p.throwT=.8;p.thrown=false;return}  // la tomate part de la main au moment du lancer
  p.throwT=.45;launchTomato(V.set(.2,1.6,.2).applyMatrix4(p.body).clone())}
 function launchTomato(st){const tm=toms.find(o=>!o.on);if(!tm)return;
