@@ -80,7 +80,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <div id="rText" class="verb"></div>
   </section>
   <h1>Face au public</h1>
-  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.5 · 24 déc. 2026 · intervention : son fiable sur téléphone + bulle</p>
+  <p id="ver" style="margin:-6px 0 12px;font-size:13px;color:var(--mute)">Version 7.6 · 24 déc. 2026 · intervention : personne dans le champ de vision, sous-titre, test de la voix</p>
   <p class="lede">Montez sur scène dans un amphithéâtre de près de 250 personnes. Le public vous regarde, chuchote, consulte son téléphone… et revient vers vous quand vous croisez son regard.</p>
   <div class="room" style="margin:0 0 14px">
    <label style="display:block;font-size:17px;font-weight:600;margin-bottom:6px" for="iRoom">1. Choisissez la salle</label>
@@ -105,6 +105,7 @@ ol li{margin-bottom:6px}ol b{color:var(--ink)}
    <label id="fillBox">Salle remplie à <span id="oFill"></span><input id="iFill" type="range" min="15" max="100" step="5"></label>
    <label id="countBox" class="hide">Nombre de personnes debout<input id="iCount" type="number" min="1" max="35" step="1" inputmode="numeric"><span style="font-size:12px;opacity:.75">Face à vous à 3 m, espacées de 25° (7 par rang, rangs suivants 1 m plus loin) ; distance réglable dans la scène par pas de 50 cm</span></label>
    <label class="ck"><input id="iInterv" type="checkbox"> Intervention d'un participant à 30 s (assis : quelqu'un se lève et dit « Je ne suis pas d'accord » ; debout : quelqu'un lève la main et dit « J'ai une question »)</label>
+   <button type="button" id="bVoice" style="min-height:40px">Tester la voix</button>
    <label class="ck"><input id="iSound" type="checkbox"> Ambiance sonore (murmures, toux, applaudissements)</label>
    <label>Personnages<select id="iModels"><option value="1">Réalistes (Blender)</option><option value="0">Simples (plus fluide)</option></select></label>
    <label>Remplacer les personnages (.glb)<input id="iGlb" type="file" accept=".glb,model/gltf-binary"></label>
@@ -950,18 +951,27 @@ function trackGaze(dt){if(!sess||sess.done)return;
 const VOICE={},voiceBuf=k=>VOICE[k]||(VOICE[k]=fetch("audio/"+k+".mp3").then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).catch(e=>{console.warn("voix",k,e);return null}));
 // lecture par un élément <audio> débloqué au clic de départ : fiable sur téléphone (même en mode silencieux sur iPhone)
 const VOICE_EL={};
+$("bVoice").addEventListener("click",()=>{try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+ const k=Math.random()<.5?"question_femme":"desaccord_homme",a=new Audio("audio/"+k+".mp3");a.play().then(()=>{$("bVoice").textContent="Tester la voix (lecture en cours…)";a.onended=()=>$("bVoice").textContent="Tester la voix"}).catch(e=>{$("bVoice").textContent="Lecture refusée : "+e.name})});
 function unlockVoices(){try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
  for(const k of["question","desaccord"])for(const x of["_homme","_femme"]){if(VOICE_EL[k+x])continue;const a=new Audio("audio/"+k+x+".mp3");a.preload="auto";VOICE_EL[k+x]=a;
   a.muted=true;const pr=a.play();if(pr&&pr.then)pr.then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false});else a.muted=false}}
 // bulle de texte au-dessus de la personne qui parle
 const bubble=(()=>{const T=texCanvas(512,128),m=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,depthTest:false,fog:false,transparent:true}));m.renderOrder=10;m.visible=false;scene.add(m);m.userData.T=T;return m})();
+const capT=texCanvas(512,128),cap=new THREE.Mesh(new THREE.PlaneGeometry(.36,.09),new THREE.MeshBasicMaterial({map:capT.t,transparent:true,depthTest:false,fog:false}));
+cap.position.set(0,-.1,-.6);cap.renderOrder=11;cap.visible=false;head.add(cap);
 function showBubble(p,txt){const T=bubble.userData.T,x=T.x;x.clearRect(0,0,512,128);x.fillStyle="rgba(255,255,255,.95)";x.beginPath();if(x.roundRect)x.roundRect(6,6,500,96,28);else x.rect(6,6,500,96);x.fill();
  x.beginPath();x.moveTo(236,100);x.lineTo(256,124);x.lineTo(276,100);x.fill();x.fillStyle="#1c1714";x.font="600 44px Inter,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText(txt,256,55);T.t.needsUpdate=true;
+ const c=capT.x;c.clearRect(0,0,512,128);c.fillStyle="rgba(10,6,8,.78)";c.fillRect(0,14,512,100);c.fillStyle="#fff";c.font="600 40px Inter,sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("« "+txt+" »",256,64);capT.t.needsUpdate=true;cap.visible=true;setTimeout(()=>cap.visible=false,3500);
  const d=Math.max(1.5,p.hw.distanceTo(head.position));bubble.scale.set(.44*d,.11*d,1);bubble.position.copy(p.hw).add(new THREE.Vector3(0,.35+.05*d,0));bubble.visible=true;setTimeout(()=>bubble.visible=false,3500)}
 // secours : son spatialisé par Web Audio si l'élément <audio> refuse de jouer
 function playSpatial(key,p){if(!ac)return;if(ac.state==="suspended")ac.resume().catch(()=>{});voiceBuf(key).then(buf=>{if(buf&&running)playSpatialAt(buf,p)})}
 function intervene(){if(!people.length)return;const q=STAND,kind=q?"question":"desaccord";
- const near=people.slice().sort((a,b)=>a.hw.distanceToSquared(head.position)-b.hw.distanceToSquared(head.position)).slice(0,Math.min(5,people.length));
+ // une personne des premiers rangs, devant l'orateur (dans son champ de vision)
+ const fw=new THREE.Vector3(0,0,-1).applyQuaternion(head.quaternion);fw.y=0;fw.normalize();
+ const dist=o=>Math.hypot(o.hw.x-head.position.x,o.hw.z-head.position.z),dmin=Math.min(...people.map(dist));
+ const sc=o=>{const v=new THREE.Vector3(o.hw.x-head.position.x,0,o.hw.z-head.position.z).normalize();return v.dot(fw)};
+ const near=people.filter(o=>dist(o)<dmin+1.3).sort((a,b)=>sc(b)-sc(a)).slice(0,3);
  const p=pick(near);setMode(p,"att");p.t=12;
  if(q)p.handUp=true;else p.rise=true;
  const sex=p.sex||(Math.random()<.5?"m":"f"),key=kind+(sex==="f"?"_femme":"_homme");
